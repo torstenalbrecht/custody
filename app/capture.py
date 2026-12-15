@@ -121,7 +121,7 @@ def _ocr(paths: list[Path]) -> str:
             if txt:
                 out.append(f"[{p.name}]\n{txt}")
         except Exception as e:  # OCR ist Komfort, kein Beweis – Fehler nicht fatal
-            log.warning("OCR fehlgeschlagen für %s: %s", p, e)
+            log.warning("OCR fehlgeschlagen für %s: %s", p.name, type(e).__name__)
     return "\n\n".join(out)
 
 
@@ -212,7 +212,10 @@ def run_capture(tweet_id: str, screen_name: str | None = None,
     write_manifest(tmp, record)
     final = captures_dir / folder
     tmp.rename(final)
-    log.info("Capture %s fertig (%s, Flags: %s)", folder, status, flags or "-")
+    if config.EPHEMERAL:  # keine Handles/IDs in Logs
+        log.info("Capture fertig (%s, %d Flags)", status, len(flags))
+    else:
+        log.info("Capture %s fertig (%s, Flags: %s)", folder, status, flags or "-")
     return folder
 
 

@@ -5,7 +5,7 @@ STRINGS = {
         "new_capture": "Neuer Capture", "captures": "Captures",
         "hero": "Jeder Post bekommt einen Beleg.",
         "hero_sub": "X- oder Twitter-Links oder nackte Post-IDs einfügen – eine pro Zeile.",
-        "badge_local": "Läuft lokal", "badge_nologin": "Kein X-Login",
+        "badge_local": "Läuft lokal", "badge_nostore": "Nichts gespeichert", "badge_nologin": "Kein X-Login",
         "badge_sources": "Jede Quelle gehasht", "badge_sha": "SHA-256-Beleg",
         "capture_btn": "Sichern",
         "urls_ph": "https://x.com/nutzer/status/1234567890123456789\nhttps://twitter.com/andere/status/…\n1234567890123456789", "batch_note": "Batch-Modus: ein Link pro Zeile.",
@@ -38,12 +38,21 @@ STRINGS = {
         "input_errors": "Ignorierte Zeilen", "post_id": "Post-ID", "canonical_url": "Original-URL",
         "language": "Sprache", "quoted": "Zitierter Post", "reply_to": "Antwort an",
         "file": "Datei", "status": "Status",
+        "eph_title": "Nichts wird dauerhaft gespeichert",
+        "eph_head": "Ephemeral Mode – nichts wird gespeichert.",
+        "eph_body": "Jeder Capture läuft in einem temporären Ordner. Das Evidence-Paket liegt danach {} Minuten "
+                    "zum einmaligen Download bereit und wird dann gelöscht. Es gibt keinen Index, keine Suche "
+                    "und keine Protokolle mit Post-Links.",
+        "eph_expires": "noch ca. {} min, nur einmal abrufbar",
+        "eph_gone": "abgerufen oder abgelaufen – gelöscht",
+        "eph_once": "Jedes Paket kann genau einmal heruntergeladen werden. Bewahre es selbst sicher auf – "
+                    "auf dem Server existiert danach keine Kopie mehr.",
     },
     "en": {
         "new_capture": "New capture", "captures": "Captures",
         "hero": "Every post gets a receipt.",
         "hero_sub": "Paste one or more X or Twitter links, or bare post IDs. One per line.",
-        "badge_local": "Runs locally", "badge_nologin": "No X login",
+        "badge_local": "Runs locally", "badge_nostore": "Nothing stored", "badge_nologin": "No X login",
         "badge_sources": "Every source hashed", "badge_sha": "SHA-256 evidence",
         "capture_btn": "Capture",
         "urls_ph": "https://x.com/user/status/1234567890123456789\nhttps://twitter.com/other/status/…\n1234567890123456789", "batch_note": "Batch mode: one link per line.",
@@ -76,6 +85,15 @@ STRINGS = {
         "input_errors": "Ignored lines", "post_id": "Post ID", "canonical_url": "Canonical URL",
         "language": "Language", "quoted": "Quoted post", "reply_to": "Reply to",
         "file": "File", "status": "Status",
+        "eph_title": "Nothing is stored permanently",
+        "eph_head": "Ephemeral mode – nothing is stored.",
+        "eph_body": "Each capture runs in a temporary folder. The evidence package is then available for a "
+                    "single download for {} minutes and deleted afterwards. There is no index, no search and "
+                    "no log of post links.",
+        "eph_expires": "about {} min left, single download",
+        "eph_gone": "downloaded or expired – deleted",
+        "eph_once": "Each package can be downloaded exactly once. Keep it safe yourself – no copy remains "
+                    "on the server.",
     },
 }
 

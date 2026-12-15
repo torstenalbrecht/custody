@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t(lang,'job') }} {{ job.id }}{% endblock %}
-{% block head %}{% if not job.finished %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
+{% block head %}{% if not job.finished %}<meta http-equiv="refresh" content="2">{% elif ephemeral %}<meta http-equiv="refresh" content="60">{% endif %}{% endblock %}
 {% block main %}
 <div class="sec-head page-head">
   <h1>{{ t(lang,'job') }} <span class="mono muted">{{ job.id }}</span></h1>
@@ -12,10 +12,29 @@
   <tr>
     <td><span class="pill {{ {'done':'live','error':'dead','running':'run'}.get(i.state,'') }}">{{ t(lang, i.state) }}</span></td>
     <td class="mono small">{{ i.input|truncate(70) }}</td>
-    <td>{% if i.folder %}<a href="/capture/{{ i.folder }}">→ {{ i.folder }}</a>{% elif i.error %}<span class="bad small">{{ i.error }}</span>{% endif %}</td>
+    <td>
+      {% if i.folder %}<a href="/capture/{{ i.folder }}">→ {{ i.folder }}</a>
+      {% elif i.token %}
+        {% set s = i.summary %}
+        <div class="eph-item">
+          <span class="handle">@{{ s.screen_name or 'unknown' }}</span>
+          <span class="pill {{ 'live' if s.status == 'live' else 'dead' }}">{{ t(lang, s.status) }}</span>
+          {% if s.flags %}<span class="bad small">{{ s.flags|length }} {{ t(lang,'flag') }}{{ 's' if s.flags|length > 1 }}</span>{% endif %}
+          <span class="muted small mono">{{ s.media_count }} {{ t(lang,'media') }} · {{ (s.bytes / 1048576)|round(1) }} MB</span>
+        </div>
+        <div class="mono small muted" title="{{ t(lang,'manifest_sha') }}">SHA-256 {{ s.manifest_sha256[:16] }}…</div>
+        {% if dl_available(i.token) %}
+          <a class="btn primary eph-dl" href="/dl/{{ i.token }}" onclick="setTimeout(()=>location.reload(),1500)">↓ {{ t(lang,'download_zip') }}</a>
+          <span class="small muted">{{ t(lang,'eph_expires').format((dl_remaining(i.token) / 60)|round(0, 'ceil')|int) }}</span>
+        {% else %}
+          <span class="small muted">{{ t(lang,'eph_gone') }}</span>
+        {% endif %}
+      {% elif i.error %}<span class="bad small">{{ i.error }}</span>{% endif %}
+    </td>
   </tr>
   {% endfor %}
 </table>
+{% if ephemeral and job.finished %}<p class="small muted">{{ t(lang,'eph_once') }}</p>{% endif %}
 {% if job.input_errors %}
 <h2>{{ t(lang,'input_errors') }}</h2>
 <ul class="flaglist">{% for e in job.input_errors %}<li>{{ e }}</li>{% endfor %}</ul>

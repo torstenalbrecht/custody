@@ -28,7 +28,7 @@ def test_parse_input():
 
 def test_token_shape():
     from app.sources import syndication_token
-    tok = syndication_token("2131165522297561368")
+    tok = syndication_token("1900000000000000099")
     assert tok and "0" not in tok and "." not in tok and tok.isalnum()
 
 
@@ -130,3 +130,80 @@ def test_search_handle_and_date():
     assert len(search(items, date="2026-12")) == 2
     assert len(search(items, date="kaputt")) == 2                                 # ungültig → ignoriert
     assert [s["tweet_id"] for s in search(items, q="matryoshka", handle="andere", date="2026-12")] == ["2"]
+
+
+def test_ephemeral_mode(tmp_path, monkeypatch, caplog):
+    import io
+    import logging
+    import time
+    import zipfile
+    from fastapi.testclient import TestClient
+    from app import ephemeral, jobs
+    from app.main import app
+    from tests.mocks import transport
+
+    monkeypatch.setattr(config, "EPHEMERAL", True)
+    monkeypatch.setattr(config, "TMP_DIR", tmp_path / "tmp")
+    monkeypatch.setattr(config, "CAPTURES_DIR", tmp_path / "captures")
+    monkeypatch.setattr(config, "PDF_ENABLED", False)
+    monkeypatch.setattr(config, "OCR_ENABLED", False)
+    jobs.transport_factory = transport
+    ephemeral.wipe()
+    ephemeral.quiet_logs()
+    c = TestClient(app)
+    caplog.set_level(logging.INFO)
+
+    tid = "1900000000000000002"
+    r = c.post("/api/captures", json={"urls": [f"https://x.com/andere_stimme/status/{tid}"]})
+    job_id = r.json()["id"]
+    for _ in range(50):
+        j = c.get(f"/api/jobs/{job_id}").json()
+        if j["finished"]:
+            break
+        time.sleep(0.1)
+    item = j["items"][0]
+    assert item["state"] == "done" and item["folder"] is None and item["download_url"]
+    assert item["summary"]["flags"] and item["expires_in"] > 0
+
+    # Nichts im dauerhaften Speicher, Capture-Ordner im Temp-Verzeichnis schon gelöscht
+    assert not (tmp_path / "captures").exists() or not any((tmp_path / "captures").iterdir())
+    assert [p.suffix for p in (tmp_path / "tmp").iterdir()] == [".zip"]
+
+    # Jobseite zeigt den Download, Startseite den Hinweis, Bestand ist weg
+    assert "/dl/" in c.get(f"/jobs/{job_id}").text
+    assert "Ephemeral" in c.get("/").text
+    for url in ["/captures", "/export/csv", "/export/json", "/api/captures"]:
+        assert c.get(url).status_code == 404, url
+    assert c.get("/").headers["cache-control"] == "no-store"
+
+    # Download: gültiges Evidence-ZIP, genau einmal
+    d = c.get(item["download_url"])
+    assert d.status_code == 200
+    z = zipfile.ZipFile(io.BytesIO(d.content))
+    assert any(n.endswith("manifest.json") for n in z.namelist())
+    assert c.get(item["download_url"]).status_code == 410
+    assert not list((tmp_path / "tmp").iterdir())          # Datei nach dem Senden gelöscht
+
+    # Logs ohne Post-ID und Handle
+    # (Anfragen des Test-Clients an "testserver" selbst zählen nicht – die gibt es im Betrieb nicht)
+    logtext = "\n".join(rec.getMessage() for rec in caplog.records if "testserver" not in rec.getMessage())
+    assert tid not in logtext and "andere_stimme" not in logtext
+
+    # Fertige Aufträge werden vergessen
+    assert jobs.purge_finished(0) >= 1 and jobs.get(job_id) is None
+
+
+def test_ephemeral_expiry(tmp_path, monkeypatch):
+    from app import ephemeral
+    from tests.mocks import transport
+    monkeypatch.setattr(config, "EPHEMERAL", True)
+    monkeypatch.setattr(config, "TMP_DIR", tmp_path / "tmp")
+    monkeypatch.setattr(config, "PDF_ENABLED", False)
+    monkeypatch.setattr(config, "OCR_ENABLED", False)
+    monkeypatch.setattr(config, "EPHEMERAL_TTL", 0)
+    ephemeral.wipe()
+    res = ephemeral.run("1900000000000000001", None, transport=transport())
+    assert res.zip_path.exists()
+    import time; time.sleep(0.01)
+    assert ephemeral.purge() == 1 and not res.zip_path.exists()
+    assert ephemeral.take(res.token) is None

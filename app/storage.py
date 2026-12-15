@@ -186,18 +186,23 @@ def verify(folder: str) -> dict:
             "files_checked": len(manifest["files"]), "problems": problems}
 
 
+def write_zip(p: Path, target) -> None:
+    """Evidence-ZIP eines Capture-Ordners in eine Datei oder einen Puffer schreiben
+    (alles außer den veränderlichen Annotationen)."""
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+        for fp in sorted(p.rglob("*")):
+            rel = fp.relative_to(p).as_posix()
+            if fp.is_file() and rel != "annotations.json":
+                z.write(fp, f"{p.name}/{rel}")
+        z.writestr(f"{p.name}/VERIFY.txt", VERIFY_TXT)
+
+
 def zip_bytes(folder: str) -> bytes:
-    """Evidence-ZIP: alles außer den (veränderlichen) Annotationen."""
     p = folder_path(folder)
     if not p:
         raise FileNotFoundError(folder)
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for fp in sorted(p.rglob("*")):
-            rel = fp.relative_to(p).as_posix()
-            if fp.is_file() and rel != "annotations.json":
-                z.write(fp, f"{folder}/{rel}")
-        z.writestr(f"{folder}/VERIFY.txt", VERIFY_TXT)
+    write_zip(p, buf)
     return buf.getvalue()
 
 

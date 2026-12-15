@@ -46,7 +46,7 @@ pytest -q
 ## Ordnerstruktur eines Captures
 
 ```
-data/captures/20261211T071618Z_handle_2131165522297561368/
+data/captures/20261211T071618Z_handle_1900000000000000099/
 ├── sources/syndication.json  fxtwitter.json  vxtwitter.json  x_page.html   ← Rohantworten
 ├── media/photo_01.jpg  video_02.mp4  video_02_poster.jpg
 ├── ocr.txt               (optional)
@@ -60,6 +60,26 @@ data/captures/20261211T071618Z_handle_2131165522297561368/
 ```
 
 Geschrieben wird zuerst in `.tmp_…` und danach atomar umbenannt, sodass halbe Captures nie im Index landen.
+
+## Ephemeral Mode (öffentlicher Betrieb ohne Speicherung)
+
+Mit `CUSTODY_EPHEMERAL=1` speichert Custody nichts dauerhaft. Das ist der Modus für einen öffentlich erreichbaren Dienst.
+
+```bash
+docker compose -f compose.ephemeral.yaml up -d --build
+```
+
+- **Ablauf:** Jeder Capture läuft in einen temporären Ordner. Daraus wird sofort das Evidence-ZIP gebaut, der Ordner wird gelöscht. Das ZIP liegt `CUSTODY_EPHEMERAL_TTL` Sekunden (Standard: 10 Minuten) zum **einmaligen** Download bereit. Nach dem Abruf oder nach Ablauf der Frist wird es gelöscht, ein zweiter Abruf ergibt `410 Gone`.
+- **Abgeschaltet:** Capture-Liste, Detailseiten, Suche, Tags und Notizen, JSON/CSV-Export sowie `GET /api/captures*`. Diese Routen antworten mit 404. `POST /api/captures` und `GET /api/jobs/<id>` funktionieren weiter und liefern pro Eintrag eine einmalige `download_url`.
+- **Logs:** Das Zugriffslog von uvicorn und die Anfrage-Logs von httpx sind aus, denn beide enthalten URLs mit Handles und Post-IDs. Die eigenen Logzeilen nennen nur Status und Anzahl der Flags.
+- **Arbeitsspeicher:** Bis zum Download liegen nur das ZIP und eine kleine Zusammenfassung (Handle, Status, Flags, Hash) im Speicher. Abgeschlossene Aufträge samt eingegebener Links werden nach Ablauf der Frist vergessen. Beim Start wird das Temp-Verzeichnis geleert.
+- **HTTP-Header:** Alle Antworten tragen `Cache-Control: no-store` und `Referrer-Policy: no-referrer`.
+- **`compose.ephemeral.yaml`:** Das Container-Dateisystem ist schreibgeschützt, geschrieben wird nur in ein tmpfs im RAM (1 GB). Ein Neustart löscht damit garantiert alles. Videos sind auf 100 MB pro Datei begrenzt, damit der RAM reicht. *Diese Datei wurde syntaktisch geprüft, aber noch nicht als laufender Container getestet.*
+
+**Was der Ephemeral Mode nicht abdeckt** (Aufgabe der Betreiber:innen):
+- **Reverse Proxy / Cloudflare:** Deren Logs enthalten weiterhin die Pfade. Die sind aber unkritisch: `/dl/<token>` und `/jobs/<id>` sind Zufallswerte, und die Post-Links gehen per POST im Request-Body raus, nicht in der URL. Bei Cloudflare ist zusätzlich die IP-Adresse der Nutzer:innen zu beachten (Auftragsverarbeitung, USA-Transfer).
+- Datenschutzerklärung und Impressum für den Dienst.
+- Eine kurze, dokumentierte Interessenabwägung (Art. 6 Abs. 1 lit. f DSGVO).
 
 ## API
 
@@ -91,10 +111,22 @@ Darüber lässt sich z. B. ein Monitor anbinden, der auffällige Posts automatis
 | `CUSTODY_LANG` | `de` | |
 | `CUSTODY_NAME` | `Custody` | Anzeigename |
 | `CUSTODY_DEMO` | – | `1` = simulierte Quellen |
+| `CUSTODY_EPHEMERAL` | `0` | `1` = Ephemeral Mode, siehe oben |
+| `CUSTODY_EPHEMERAL_TTL` | `600` | Sekunden bis zur Löschung nicht abgerufener Pakete |
+| `CUSTODY_TMP` | System-Temp | Arbeitsverzeichnis im Ephemeral Mode (am besten tmpfs) |
 
 ## Design
 
 Die Farben kommen von [crisisindata.org](https://crisisindata.org): Papier `#EEF1F3`, Tinte `#1D2430`, Linien `#C9D0D7` und Akzent `#2F6F8F`. Für ok steht `#4E7F2F`, für Flags `#B3302A`, für Community Notes `#A8742A` und für Tags `#6658A6`. Die Schriften sind Archivo (Überschriften und UI) und Literata (Post-Texte). Sie liegen lokal in `app/static/fonts` (Fontsource, SIL OFL), es gibt also keinen externen Font-Abruf. Auch das PDF nutzt sie. Alle Farben stehen als Variablen oben in `app/static/style.css`. Das Icon (zwei verschränkte Kettenglieder, die in ein Prüfsiegel münden) liegt in `docs/icon.svg`, PNG-Versionen daneben.
+
+## Verantwortungsvolle Nutzung
+
+Custody ist für die **Beweissicherung** gedacht: Desinformation, Hetze, Drohungen und Aussagen von öffentlicher Relevanz festhalten, bevor sie bearbeitet oder gelöscht werden. Es ist kein Werkzeug, um einzelne Privatpersonen zu überwachen oder Profile über sie anzulegen.
+
+- **Datenschutz:** Wer Custody betreibt, speichert personenbezogene Daten der Post-Autor:innen und ist dafür nach DSGVO verantwortlich. Dazu gehören ein klarer Zweck (z. B. Dokumentation für Recherche, Meldung oder Anzeige), eine Rechtsgrundlage, Zugriffsschutz und ein Löschkonzept.
+- **Plattformbedingungen:** Die genutzten Endpunkte sind inoffiziell. Ob ihre Nutzung mit den Bedingungen von X vereinbar ist, liegt in der Verantwortung der Betreiber:innen.
+- **Urheberrecht:** Gesicherte Medien bleiben Werke ihrer Urheber:innen. Für die Weitergabe von Evidence-Paketen gelten die üblichen Grenzen, etwa Zitatrecht und Berichterstattung.
+- **Kein Rechtsrat:** Diese Hinweise ersetzen keine rechtliche Beratung.
 
 ## Betrieb & Grenzen
 
@@ -102,3 +134,11 @@ Die Farben kommen von [crisisindata.org](https://crisisindata.org): Papier `#EEF
 - **Endpunkte:** syndication, fxtwitter und vxtwitter sind inoffiziell und können sich ändern oder blockieren (z. B. 403 durch Cloudflare). Fällt eine Quelle aus, wird das im Record dokumentiert und der Capture läuft trotzdem durch. Ausgeloggt liefert `x_page` meist nur eine JS-Hülle; sie wird trotzdem als Beleg gespeichert.
 - **Beweiswert:** Das ist ein privater Capture und keine Bestätigung durch Dritte. Damit der Zeitpunkt belastbar wird, `manifest.sha256` extern festhalten, etwa per RFC-3161-Zeitstempel (z. B. `openssl ts` gegen freetsa.org), per Mail oder in einem Ticket.
 - **Rohdaten sicher ausliefern:** `sources/x_page.html` wird als `text/plain` ausgeliefert, und alle Capture-Dateien bekommen eine strikte CSP.
+
+## Lizenz
+
+Copyright © 2026 Torsten Albrecht
+
+Custody ist freie Software unter der **GNU Affero General Public License, Version 3 oder später** (siehe [`LICENSE`](LICENSE)). Wer eine veränderte Fassung als Dienst über ein Netzwerk anbietet, muss den Nutzer:innen den Quellcode dieser Fassung zugänglich machen.
+
+Die mitgelieferten Schriften Archivo und Literata stehen unter der SIL Open Font License 1.1 (`app/static/fonts/OFL-*.txt`).

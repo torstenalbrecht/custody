@@ -35,3 +35,10 @@ WORKERS = int(os.getenv("CUSTODY_WORKERS", "1"))
 API_TOKEN = os.getenv("CUSTODY_API_TOKEN", "")
 
 DEFAULT_LANG = os.getenv("CUSTODY_LANG", "de")
+
+# Ephemeral Mode: nichts dauerhaft speichern. Captures laufen in einen Temp-Ordner,
+# das ZIP liegt EPHEMERAL_TTL Sekunden zum einmaligen Download bereit und wird dann gelöscht.
+# Index, Suche, Tags und Export sind abgeschaltet; Logs enthalten keine Handles/Post-IDs.
+EPHEMERAL = os.getenv("CUSTODY_EPHEMERAL", "0") == "1"
+EPHEMERAL_TTL = int(os.getenv("CUSTODY_EPHEMERAL_TTL", "600"))
+TMP_DIR = Path(os.getenv("CUSTODY_TMP", "")).resolve() if os.getenv("CUSTODY_TMP") else None

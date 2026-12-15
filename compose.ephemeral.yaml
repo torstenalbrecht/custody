@@ -1,0 +1,26 @@
+# Öffentlicher Betrieb im Ephemeral Mode: nichts auf der Platte, alles nur im RAM (tmpfs).
+#   docker compose -f compose.ephemeral.yaml up -d --build
+services:
+  custody:
+    build: .
+    image: custody:1.0.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8077:8000"      # nach außen nur über Cloudflare Tunnel / Reverse Proxy
+    read_only: true                # Container-Dateisystem schreibgeschützt …
+    tmpfs:
+      - /tmp:size=1g,mode=1777     # … geschrieben wird nur in den RAM; weg bei jedem Neustart
+    environment:
+      CUSTODY_EPHEMERAL: "1"
+      CUSTODY_EPHEMERAL_TTL: "600" # Sekunden bis zur Löschung nicht abgerufener Pakete
+      CUSTODY_TMP: /tmp/custody
+      CUSTODY_DATA: /tmp/unused    # wird im Ephemeral Mode nicht benutzt
+      CUSTODY_MAX_MEDIA_MB: "100"  # begrenzt den RAM-Bedarf pro Video
+      CUSTODY_LANG: de
+      XDG_CACHE_HOME: /tmp/.cache  # Font-Cache von WeasyPrint/fontconfig
+      # CUSTODY_API_TOKEN: "lange-zufaellige-zeichenkette"
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "2"

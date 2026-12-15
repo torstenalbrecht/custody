@@ -5,9 +5,15 @@
   <h1>{{ t(lang,'hero') }}</h1>
   <p class="sub">{{ t(lang,'hero_sub') }}</p>
   <ul class="badges">
-    <li>{{ t(lang,'badge_local') }}</li><li>{{ t(lang,'badge_nologin') }}</li>
+    <li>{{ t(lang,'badge_nostore') if ephemeral else t(lang,'badge_local') }}</li><li>{{ t(lang,'badge_nologin') }}</li>
     <li>{{ t(lang,'badge_sources') }}</li><li>{{ t(lang,'badge_sha') }}</li>
   </ul>
+  {% if ephemeral %}
+  <div class="eph-note">
+    <b>{{ t(lang,'eph_head') }}</b>
+    <p>{{ t(lang,'eph_body').format(ttl_min) }}</p>
+  </div>
+  {% endif %}
   <form method="post" action="/capture" class="capture-form">
     <textarea name="urls" rows="5" required autofocus spellcheck="false"
       placeholder="{{ t(lang,'urls_ph') }}"></textarea>
@@ -25,6 +31,7 @@
 </section>
 {% endif %}
 
+{% if not ephemeral %}
 <section>
   <div class="sec-head">
     <h2>{{ t(lang,'recent') }}</h2>
@@ -34,6 +41,7 @@
     {% for s in recent %}{% include "_row.html" %}{% else %}<p class="empty">—</p>{% endfor %}
   </div>
 </section>
+{% endif %}
 <script>
 document.querySelector('textarea').addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') e.target.form.submit();

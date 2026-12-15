@@ -15,7 +15,8 @@
   <a class="logo" href="/"><img class="mark" src="/static/icon.svg" alt="" width="26" height="26">{{ TOOL }}</a>
   <nav>
     <a href="/" class="{{ 'on' if request.url.path == '/' }}">{{ t(lang,'new_capture') }}</a>
-    <a href="/captures" class="{{ 'on' if request.url.path.startswith('/captures') }}">{{ t(lang,'captures') }}</a>
+    {% if ephemeral %}<span class="pill eph" title="{{ t(lang,'eph_title') }}">Ephemeral</span>{% else %}
+    <a href="/captures" class="{{ 'on' if request.url.path.startswith('/captures') }}">{{ t(lang,'captures') }}</a>{% endif %}
     <span class="langs">
       <a href="?lang=de" class="{{ 'on' if lang=='de' }}">DE</a>
       <a href="?lang=en" class="{{ 'on' if lang=='en' }}">EN</a>
@@ -28,8 +29,8 @@
 <footer class="foot">
   <div>{{ TOOL }} v{{ VERSION }} · {{ t(lang,'disclaimer') }}</div>
   <div class="exports">
-    <a href="/export/json">{{ t(lang,'export_json') }}</a>
-    <a href="/export/csv">{{ t(lang,'export_csv') }}</a>
+    {% if not ephemeral %}<a href="/export/json">{{ t(lang,'export_json') }}</a>
+    <a href="/export/csv">{{ t(lang,'export_csv') }}</a>{% endif %}
     <a href="/api/docs">API</a>
   </div>
 </footer>

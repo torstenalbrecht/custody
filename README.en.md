@@ -46,7 +46,7 @@ pytest -q
 ## Capture folder layout
 
 ```
-data/captures/20261211T071618Z_handle_2131165522297561368/
+data/captures/20261211T071618Z_handle_1900000000000000099/
 ├── sources/syndication.json  fxtwitter.json  vxtwitter.json  x_page.html   ← raw responses
 ├── media/photo_01.jpg  video_02.mp4  video_02_poster.jpg
 ├── ocr.txt               (optional)
@@ -60,6 +60,26 @@ data/captures/20261211T071618Z_handle_2131165522297561368/
 ```
 
 Captures are written to `.tmp_…` first and then renamed atomically, so a half-finished capture never shows up in the index.
+
+## Ephemeral mode (public service without storage)
+
+With `CUSTODY_EPHEMERAL=1`, Custody stores nothing permanently. This is the mode for a publicly reachable service.
+
+```bash
+docker compose -f compose.ephemeral.yaml up -d --build
+```
+
+- **Flow:** each capture runs in a temporary folder. The evidence ZIP is built from it immediately and the folder is deleted. The ZIP stays available for a **single** download for `CUSTODY_EPHEMERAL_TTL` seconds (default: 10 minutes). It is deleted after the download or when the time is up, and a second request returns `410 Gone`.
+- **Disabled:** capture list, detail pages, search, tags and notes, JSON/CSV export and `GET /api/captures*`. These routes return 404. `POST /api/captures` and `GET /api/jobs/<id>` keep working and return a single-use `download_url` per item.
+- **Logs:** the uvicorn access log and httpx's request logs are switched off, because both contain URLs with handles and post IDs. Custody's own log lines only mention status and the number of flags.
+- **Memory:** until the download, only the ZIP and a small summary (handle, status, flags, hash) are kept. Finished jobs, including the links that were entered, are forgotten once the time is up. The temp directory is wiped at startup.
+- **HTTP headers:** every response carries `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+- **`compose.ephemeral.yaml`:** the container filesystem is read-only and writes go only to an in-RAM tmpfs (1 GB), so a restart is guaranteed to wipe everything. Videos are capped at 100 MB per file to keep RAM use in check. *This file has been syntax-checked but not yet tested as a running container.*
+
+**What ephemeral mode does not cover** (the operator's job):
+- **Reverse proxy / Cloudflare:** their logs still contain the paths. These are harmless, though: `/dl/<token>` and `/jobs/<id>` are random values, and the post links are sent by POST in the request body, not in the URL. With Cloudflare, also consider the users' IP addresses (processor agreement, transfer to the US).
+- A privacy policy and a legal notice (Impressum) for the service.
+- A short, documented balancing of interests (Art. 6(1)(f) GDPR).
 
 ## API
 
@@ -91,10 +111,22 @@ A monitoring pipeline can use this to have suspicious posts captured automatical
 | `CUSTODY_LANG` | `de` | default UI language (`de`/`en`) |
 | `CUSTODY_NAME` | `Custody` | display name |
 | `CUSTODY_DEMO` | – | `1` = simulated sources |
+| `CUSTODY_EPHEMERAL` | `0` | `1` = ephemeral mode, see above |
+| `CUSTODY_EPHEMERAL_TTL` | `600` | seconds until undownloaded packages are deleted |
+| `CUSTODY_TMP` | system temp | working directory in ephemeral mode (ideally tmpfs) |
 
 ## Design
 
 The colour palette is taken from [crisisindata.org](https://crisisindata.org): paper `#EEF1F3`, ink `#1D2430`, rules `#C9D0D7` and accent `#2F6F8F`. Status colours are ok `#4E7F2F`, flags `#B3302A`, community notes `#A8742A` and tags `#6658A6`. Headings and UI use Archivo, post text uses Literata. Both fonts are self-hosted in `app/static/fonts` (Fontsource, SIL OFL), so no external font requests are made, and the PDF uses them too. All colours are CSS variables at the top of `app/static/style.css`. The icon (two interlocked chain links ending in a verification seal) lives in `docs/icon.svg`, with PNG versions next to it.
+
+## Responsible use
+
+Custody is meant for **preserving evidence**: capturing disinformation, hate speech, threats and statements of public interest before they are edited or deleted. It is not a tool for monitoring or profiling individual private persons.
+
+- **Data protection:** whoever runs Custody stores personal data of the posts' authors and is responsible for it under the GDPR (or the law that applies to them). That means a clear purpose (e.g. documentation for research, reporting or a criminal complaint), a legal basis, access control and a deletion policy.
+- **Platform terms:** the endpoints used are unofficial. Whether using them is compatible with X's terms is the operator's responsibility.
+- **Copyright:** captured media remain the works of their authors. Sharing evidence packages is subject to the usual limits, such as quotation rights and news reporting.
+- **No legal advice:** these notes are not a substitute for legal advice.
 
 ## Operations & limitations
 
@@ -105,4 +137,8 @@ The colour palette is taken from [crisisindata.org](https://crisisindata.org): p
 
 ## License
 
-Code: choose a licence before publishing (e.g. AGPL-3.0 or MIT). Bundled fonts: SIL Open Font License 1.1 (`app/static/fonts/OFL-*.txt`).
+Copyright © 2026 Torsten Albrecht
+
+Custody is free software under the **GNU Affero General Public License, version 3 or later** (see [`LICENSE`](LICENSE)). Anyone who offers a modified version as a service over a network must make that version's source code available to its users.
+
+The bundled fonts Archivo and Literata are licensed under the SIL Open Font License 1.1 (`app/static/fonts/OFL-*.txt`).
