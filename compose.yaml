@@ -1,0 +1,15 @@
+services:
+  custody:
+    build: .
+    image: custody:1.0.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8077:8000"      # nur lokal – nach außen über Cloudflare Tunnel / Reverse Proxy
+    volumes:
+      - ./data:/data
+    environment:
+      CUSTODY_LANG: de
+      CUSTODY_OCR_LANGS: deu+eng
+      CUSTODY_MAX_MEDIA_MB: "300"
+      # CUSTODY_API_TOKEN: "lange-zufaellige-zeichenkette"
+      # CUSTODY_DEMO: "1"          # simulierte Quellen zum Ausprobieren ohne Netz

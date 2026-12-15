@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidence-Record – @{{ r.post.screen_name or 'unknown' }} / {{ r.tweet_id }}</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm; @bottom-center { content: "{{ TOOL }} v{{ VERSION }} · {{ r.folder }} · Seite " counter(page) "/" counter(pages); font-size: 7.5pt; color: #777; } }
+  :root { --ink:#1D2430; --mute:#5A6472; --line:#C9D0D7; --soft:#EEF1F3; --acc:#4E7F2F; --warn:#B3302A; --note:#A8742A; --blue:#2F6F8F; }
+  * { box-sizing: border-box; }
+  body { font-family: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif; color: var(--ink); margin: 0 auto; max-width: 860px; padding: 28px 22px 60px; font-size: 14px; line-height: 1.5; background: #fff; }
+  h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: -.01em; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink); margin: 28px 0 8px; border-top: 3px solid var(--ink); padding-top: 6px; }
+  .head { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--ink); padding-bottom: 12px; }
+  .head .meta { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 11.5px; color: var(--mute); text-align: right; }
+  .post { border-top: 3px solid var(--blue); background: #F7F9FA; padding: 16px 18px; margin-top: 18px; }
+  .author b { font-size: 15px; } .author span { color: var(--mute); }
+  .text { white-space: pre-wrap; font-family: "Literata", Georgia, serif; font-size: 15.5px; margin: 10px 0 4px; overflow-wrap: anywhere; }
+  .media { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 12px; }
+  .media figure { margin: 0; } .media img, .media video { width: 100%; border-radius: 6px; border: 1px solid var(--line); background: var(--soft); }
+  .media figcaption { font: 11px ui-monospace, Menlo, monospace; color: var(--mute); margin-top: 2px; }
+  .print-only { display: none; }
+  @media print { .print-only { display: block; } video { display: none; } body { padding: 0; } .media { display: block; } .media figure { margin-bottom: 10px; } }
+  .note { border-left: 3px solid var(--note); background: #F6EFE4; padding: 10px 14px; margin-top: 12px; border-radius: 0 6px 6px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--mute); font-weight: 500; width: 34%; }
+  .mono, .hash { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 11px; overflow-wrap: anywhere; }
+  .ok { color: var(--acc); } .bad { color: var(--warn); }
+  .metrics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .metrics div { background: var(--soft); border-radius: 6px; padding: 8px; text-align: center; }
+  .metrics b { display: block; font-size: 15px; } .metrics span { font-size: 11px; color: var(--mute); }
+  .flags span { display: inline-block; background: #F5E3E1; color: var(--warn); border-radius: 4px; padding: 2px 8px; margin: 0 4px 4px 0; font-size: 12px; }
+  pre.ocr { white-space: pre-wrap; background: var(--soft); padding: 10px; border-radius: 6px; font-size: 12px; }
+  .foot { margin-top: 32px; font-size: 11.5px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 10px; }
+</style>
+</head>
+<body>
+<div class="head">
+  <div>
+    <h1>Evidence-Record</h1>
+    <div>Öffentlicher X-Post von <b>{{ r.post.name or '–' }}</b> (@{{ r.post.screen_name or 'unbekannt' }})</div>
+  </div>
+  <div class="meta">
+    Gesichert {{ r.capture_time_utc }} (UTC)<br>
+    Tool {{ r.tool }} v{{ r.tool_version }}<br>
+    Post-ID {{ r.tweet_id }}<br>
+    Status <b class="{{ 'ok' if r.status == 'live' else 'bad' }}">{{ r.status }}</b>
+  </div>
+</div>
+
+<div class="post">
+  <div class="author"><b>{{ r.post.name or '–' }}</b> <span>@{{ r.post.screen_name or '–' }} · {{ r.post.created_at_utc or '–' }}</span></div>
+  {% if r.post.reply_to %}<div class="mono">Antwort an @{{ r.post.reply_to }}</div>{% endif %}
+  <div class="text">{{ r.post.text or '(kein Text in einer Quelle verfügbar)' }}</div>
+  {% if r.media %}
+  <div class="media">
+    {% for m in r.media %}
+    <figure>
+      {% if m.ok and m.type == 'photo' %}
+        <img src="{{ m.file }}" alt="Bild {{ m.index }}">
+      {% elif m.ok %}
+        <video src="{{ m.file }}" controls preload="metadata" {% if m.poster_file %}poster="{{ m.poster_file }}"{% endif %}></video>
+        {% if m.poster_file %}<img class="print-only" src="{{ m.poster_file }}" alt="Vorschaubild">{% endif %}
+      {% endif %}
+      <figcaption>
+        {{ m.type }} {{ m.index }}{% if m.duration_ms %} · {{ m.duration_ms|dur }}{% endif %} ·
+        {% if m.ok %}{{ m.file }}{% else %}<span class="bad">nicht geladen{% if m.error %} ({{ m.error }}){% endif %}</span>{% endif %}
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if r.post.community_note %}
+  <div class="note"><b>Community Note</b><br>{{ r.post.community_note }}</div>
+  {% endif %}
+</div>
+
+<h2>Post-Daten</h2>
+<table>
+  <tr><th>Autor</th><td>{{ r.post.name or '–' }} (@{{ r.post.screen_name or '–' }})</td></tr>
+  <tr><th>Gepostet (UTC, normalisiert)</th><td class="mono">{{ r.post.created_at_utc or '–' }}</td></tr>
+  <tr><th>Gepostet (laut Quelle)</th><td class="mono">{{ r.post.created_at_raw or '–' }}{% if r.post.field_source.created_at_raw %} ({{ r.post.field_source.created_at_raw }}){% endif %}</td></tr>
+  <tr><th>Sprache</th><td>{{ r.post.lang or '–' }}</td></tr>
+  <tr><th>Kanonische URL</th><td class="mono">{{ r.canonical_url }}</td></tr>
+  {% if r.post.quoted_id %}<tr><th>Zitierter Post</th><td class="mono">{{ r.post.quoted_id }}</td></tr>{% endif %}
+  <tr><th>Text-Quelle</th><td>{{ r.post.field_source.text or '–' }}</td></tr>
+</table>
+
+<h2>Kennzahlen zum Zeitpunkt der Sicherung</h2>
+<div class="metrics">
+  {% for k, label in [('likes','Likes'),('retweets','Reposts'),('replies','Antworten'),('quotes','Zitate'),('views','Aufrufe'),('bookmarks','Lesezeichen')] %}
+  <div><b>{{ r.post[k]|num }}</b><span>{{ label }}</span></div>
+  {% endfor %}
+</div>
+
+<h2>Abgerufene Quellen</h2>
+<table>
+  <tr><th style="width:16%">Quelle</th><th style="width:26%">Status</th><th>Datei · SHA-256</th></tr>
+  {% for s in r.sources %}
+  {% set h = (hashes|selectattr('path','equalto','sources/' ~ s.file)|list) %}
+  <tr>
+    <td>{{ s.name }}</td>
+    <td class="{{ 'ok' if s.ok else 'bad' }}">{% if s.ok %}ok, {{ s.status_code }}{% else %}{{ s.error or s.status_code }}{% endif %}<br><span class="mono">{{ s.fetched_at }}</span></td>
+    <td><span class="mono">sources/{{ s.file }} ({{ s.bytes }} B)</span><br><span class="hash">{{ h[0].sha256 if h else '–' }}</span></td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Abgleich</h2>
+{% if r.flags %}
+<div class="flags">{% for f in r.flags %}<span>{{ flag_label('de', f) }}</span>{% endfor %}</div>
+{% else %}
+<p class="ok">Keine Abweichungen festgestellt.</p>
+{% endif %}
+<table>
+  {% for c in r.checks %}
+  <tr><th>{{ c.check }}</th><td class="{{ 'ok' if c.ok else 'bad' }}">{{ '✓' if c.ok else '✗' }} {{ c.detail }}</td></tr>
+  {% endfor %}
+</table>
+
+{% if r.ocr_text %}
+<h2>OCR-Text (abgeleitet, maschinell)</h2>
+<pre class="ocr">{{ r.ocr_text }}</pre>
+{% endif %}
+
+<h2>Dateien im Paket (vor Record/PDF/Manifest)</h2>
+<table>
+  {% for f in hashes %}
+  <tr><td class="mono" style="width:38%">{{ f.path }}<br>{{ f.bytes }} B</td><td class="hash">{{ f.sha256 }}</td></tr>
+  {% endfor %}
+</table>
+
+<div class="foot">
+  {{ r.tool }} v{{ r.tool_version }} · Privater Capture, keine Bestätigung durch Dritte. Der Beweiswert beruht auf den
+  Rohantworten der Quellen (Ordner <span class="mono">sources/</span>) und den SHA-256-Hashes in
+  <span class="mono">manifest.json</span>. Der Hash von manifest.json steht in <span class="mono">manifest.sha256</span>.
+  Die verwendeten Endpunkte (u. a. Syndication) sind inoffiziell und können sich jederzeit ändern.
+</div>
+</body>
+</html>

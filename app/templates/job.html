@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t(lang,'job') }} {{ job.id }}{% endblock %}
+{% block head %}{% if not job.finished %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
+{% block main %}
+<div class="sec-head page-head">
+  <h1>{{ t(lang,'job') }} <span class="mono muted">{{ job.id }}</span></h1>
+  <span class="pill {{ 'live' if job.finished else 'run' }}">{{ t(lang,'job_done') if job.finished else t(lang,'job_running') }}</span>
+</div>
+<div class="progress"><i style="width: {{ (100 * (job.items|selectattr('state','in',['done','error'])|list|length) / job.items|length)|round|int }}%"></i></div>
+<table class="jobtable">
+  {% for i in job.items %}
+  <tr>
+    <td><span class="pill {{ {'done':'live','error':'dead','running':'run'}.get(i.state,'') }}">{{ t(lang, i.state) }}</span></td>
+    <td class="mono small">{{ i.input|truncate(70) }}</td>
+    <td>{% if i.folder %}<a href="/capture/{{ i.folder }}">→ {{ i.folder }}</a>{% elif i.error %}<span class="bad small">{{ i.error }}</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% if job.input_errors %}
+<h2>{{ t(lang,'input_errors') }}</h2>
+<ul class="flaglist">{% for e in job.input_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

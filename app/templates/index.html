@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ t(lang,'new_capture') }}{% endblock %}
+{% block main %}
+<section class="hero">
+  <h1>{{ t(lang,'hero') }}</h1>
+  <p class="sub">{{ t(lang,'hero_sub') }}</p>
+  <ul class="badges">
+    <li>{{ t(lang,'badge_local') }}</li><li>{{ t(lang,'badge_nologin') }}</li>
+    <li>{{ t(lang,'badge_sources') }}</li><li>{{ t(lang,'badge_sha') }}</li>
+  </ul>
+  <form method="post" action="/capture" class="capture-form">
+    <textarea name="urls" rows="5" required autofocus spellcheck="false"
+      placeholder="{{ t(lang,'urls_ph') }}"></textarea>
+    <div class="form-foot">
+      <span class="hint">{{ t(lang,'batch_note') }}</span>
+      <button type="submit">{{ t(lang,'capture_btn') }} <kbd>⌘↵</kbd></button>
+    </div>
+  </form>
+</section>
+
+{% if active %}
+<section>
+  <h2>{{ t(lang,'job') }} · {{ t(lang,'job_running') }}</h2>
+  {% for j in active %}<a class="joblink" href="/jobs/{{ j.id }}">{{ j.id }} · {{ j.items|selectattr('state','equalto','done')|list|length }}/{{ j.items|length }}</a>{% endfor %}
+</section>
+{% endif %}
+
+<section>
+  <div class="sec-head">
+    <h2>{{ t(lang,'recent') }}</h2>
+    <a href="/captures">{{ t(lang,'all_captures') }} ({{ total }}) →</a>
+  </div>
+  <div class="list">
+    {% for s in recent %}{% include "_row.html" %}{% else %}<p class="empty">—</p>{% endfor %}
+  </div>
+</section>
+<script>
+document.querySelector('textarea').addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') e.target.form.submit();
+});
+</script>
+{% endblock %}

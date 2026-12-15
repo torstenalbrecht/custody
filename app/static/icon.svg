@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t">
+  <title id="t">Custody – chain of custody for public posts</title>
+  <!-- palette: crisisindata.org (ink #1D2430, paper #EEF1F3, accent #2F6F8F) -->
+  <defs>
+    <rect id="link" width="88" height="50" rx="25" fill="none"/>
+    <!-- upper half of the overlap: link A passes over link B here -->
+    <clipPath id="over"><rect x="96" y="60" width="40" height="66"/></clipPath>
+  </defs>
+  <rect width="256" height="256" rx="44" fill="#1D2430"/>
+  <g transform="rotate(45 128 128) translate(-6 0)">
+    <!-- link A -->
+    <use href="#link" x="30" y="103" stroke="#1D2430" stroke-width="26"/>
+    <use href="#link" x="30" y="103" stroke="#EEF1F3" stroke-width="14"/>
+    <!-- link B -->
+    <use href="#link" x="94" y="103" stroke="#1D2430" stroke-width="26"/>
+    <use href="#link" x="94" y="103" stroke="#EEF1F3" stroke-width="14"/>
+    <!-- link A again, on top in the upper crossing: interlock -->
+    <g clip-path="url(#over)">
+      <use href="#link" x="30" y="103" stroke="#1D2430" stroke-width="26"/>
+      <use href="#link" x="30" y="103" stroke="#EEF1F3" stroke-width="14"/>
+    </g>
+  </g>
+  <!-- verification seal at the end of the chain -->
+  <circle cx="184" cy="184" r="40" fill="#2F6F8F" stroke="#1D2430" stroke-width="9"/>
+  <path d="M166 185 l12 12 l23 -25" fill="none" stroke="#EEF1F3" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

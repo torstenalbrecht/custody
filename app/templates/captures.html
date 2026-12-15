@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ t(lang,'captures') }}{% endblock %}
+{% block main %}
+<div class="sec-head page-head">
+  <h1>{{ t(lang,'captures') }}</h1>
+  <a class="btn" href="/">+ {{ t(lang,'new_capture') }}</a>
+</div>
+<form class="search" method="get" action="/captures">
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ t(lang,'search_ph') }}" aria-label="{{ t(lang,'search') }}">
+  <input type="text" name="handle" value="{{ handle }}" placeholder="{{ t(lang,'handle_ph') }}" aria-label="Handle"
+         autocapitalize="off" autocomplete="off" spellcheck="false">
+  <input type="text" name="date" value="{{ date }}" placeholder="{{ t(lang,'date_ph') }}" aria-label="Datum"
+         inputmode="numeric" pattern="\d{4}(-\d{2}(-\d{2})?)?" title="{{ t(lang,'date_hint') }}"
+         class="{{ 'invalid' if bad_date }}">
+  {% if bad_date %}<p class="field-error">{{ t(lang,'date_hint') }}</p>{% endif %}
+  <div class="search-foot">
+    <button type="submit">{{ t(lang,'search') }}</button>
+    <div class="filters">
+      <select name="status" aria-label="Status">
+        <option value="">{{ t(lang,'status_any') }}</option>
+        <option value="live" {{ 'selected' if status=='live' }}>{{ t(lang,'live') }}</option>
+        <option value="unavailable" {{ 'selected' if status=='unavailable' }}>{{ t(lang,'unavailable') }}</option>
+      </select>
+      <select name="flagged" aria-label="Flags">
+        <option value="">{{ t(lang,'flag_any') }}</option>
+        <option value="1" {{ 'selected' if flagged=='1' }}>{{ t(lang,'flag_yes') }}</option>
+        <option value="0" {{ 'selected' if flagged=='0' }}>{{ t(lang,'flag_no') }}</option>
+      </select>
+      <select name="tag" aria-label="Tag">
+        <option value="">{{ t(lang,'tag_any') }}</option>
+        {% for tg, n in tags %}<option value="{{ tg }}" {{ 'selected' if tag==tg }}>{{ tg }} ({{ n }})</option>{% endfor %}
+      </select>
+      {% if q or handle or date or status or flagged or tag %}<a class="reset" href="/captures">{{ t(lang,'reset') }}</a>{% endif %}
+    </div>
+  </div>
+</form>
+<p class="count mono">{{ items|length }}{% if items|length != total %} / {{ total }}{% endif %} {{ t(lang,'n_captures') }}</p>
+<div class="list">
+  {% for s in items %}{% include "_row.html" %}{% else %}<p class="empty">{{ t(lang,'no_results') }}</p>{% endfor %}
+</div>
+<script>
+// Filter wirken sofort
+document.querySelectorAll('.search select').forEach(s => s.addEventListener('change', () => s.form.submit()));
+</script>
+{% endblock %}

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ TOOL }}{% endblock %} – {{ TOOL }}</title>
+<link rel="stylesheet" href="/static/fonts/fonts.css">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/"><img class="mark" src="/static/icon.svg" alt="" width="26" height="26">{{ TOOL }}</a>
+  <nav>
+    <a href="/" class="{{ 'on' if request.url.path == '/' }}">{{ t(lang,'new_capture') }}</a>
+    <a href="/captures" class="{{ 'on' if request.url.path.startswith('/captures') }}">{{ t(lang,'captures') }}</a>
+    <span class="langs">
+      <a href="?lang=de" class="{{ 'on' if lang=='de' }}">DE</a>
+      <a href="?lang=en" class="{{ 'on' if lang=='en' }}">EN</a>
+    </span>
+  </nav>
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+<footer class="foot">
+  <div>{{ TOOL }} v{{ VERSION }} · {{ t(lang,'disclaimer') }}</div>
+  <div class="exports">
+    <a href="/export/json">{{ t(lang,'export_json') }}</a>
+    <a href="/export/csv">{{ t(lang,'export_csv') }}</a>
+    <a href="/api/docs">API</a>
+  </div>
+</footer>
+</body>
+</html>

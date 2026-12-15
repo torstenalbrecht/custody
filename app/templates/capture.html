@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}@{{ r.post.screen_name or 'unknown' }} / {{ r.tweet_id }}{% endblock %}
+{% block main %}
+<a class="back" href="/captures">{{ t(lang,'back') }}</a>
+
+<div class="detail">
+  <div class="detail-main">
+    <div class="card post">
+      <div class="row-head">
+        <span class="handle">@{{ r.post.screen_name or 'unknown' }}</span>
+        {% if r.post.name %}<span class="dname">{{ r.post.name }}</span>{% endif %}
+        <span class="pill {{ 'live' if r.status == 'live' else 'dead' }}">{{ t(lang, r.status) }}</span>
+      </div>
+      {% if r.post.reply_to %}<div class="mono muted">{{ t(lang,'reply_to') }} @{{ r.post.reply_to }}</div>{% endif %}
+      <div class="post-text">{{ r.post.text or '—' }}</div>
+      {% if r.media %}
+      <div class="media">
+        {% for m in r.media %}
+          {% if m.ok and m.type == 'photo' %}
+            <a href="/capture/{{ r.folder }}/f/{{ m.file }}" target="_blank"><img src="/capture/{{ r.folder }}/f/{{ m.file }}" alt=""></a>
+          {% elif m.ok %}
+            <video src="/capture/{{ r.folder }}/f/{{ m.file }}" controls preload="metadata"
+              {% if m.poster_file %}poster="/capture/{{ r.folder }}/f/{{ m.poster_file }}"{% endif %}></video>
+          {% else %}
+            <div class="media-missing">{{ m.type }} {{ m.index }}: {{ m.error or '—' }}</div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if r.post.community_note %}
+      <div class="cnote"><b>{{ t(lang,'community_note') }}</b><p>{{ r.post.community_note }}</p></div>
+      {% endif %}
+      <div class="metrics">
+        {% for k in ['likes','retweets','replies','quotes','views','bookmarks'] %}
+        <div><b>{{ r.post[k]|num }}</b><span>{{ k }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <h2>{{ t(lang,'flags') }}</h2>
+    {% if r.flags %}
+      <ul class="flaglist">{% for f in r.flags %}<li>{{ flag_label(lang, f) }}</li>{% endfor %}</ul>
+    {% else %}
+      <p class="okline">✓ {{ t(lang,'no_flags') }}</p>
+    {% endif %}
+    <table class="checks">
+      {% for c in r.checks %}<tr><td class="{{ 'ok' if c.ok else 'bad' }}">{{ '✓' if c.ok else '✗' }}</td><th>{{ c.check }}</th><td>{{ c.detail }}</td></tr>{% endfor %}
+    </table>
+
+    <h2>{{ t(lang,'sources') }}</h2>
+    <table class="sources">
+      <tr><th>Quelle</th><th>{{ t(lang,'status') }}</th><th>{{ t(lang,'file') }}</th></tr>
+      {% for s in r.sources %}
+      <tr>
+        <td>{{ s.name }}</td>
+        <td class="{{ 'ok' if s.ok else 'bad' }}">{% if s.ok %}ok · {{ s.status_code }}{% else %}{{ s.error or s.status_code }}{% endif %}</td>
+        <td><a class="mono" href="/capture/{{ r.folder }}/f/sources/{{ s.file }}" target="_blank">sources/{{ s.file }}</a> <span class="muted mono">{{ s.bytes }} B</span></td>
+      </tr>
+      {% endfor %}
+    </table>
+
+    {% if r.ocr_text %}
+    <h2>{{ t(lang,'ocr') }}</h2>
+    <pre class="ocr">{{ r.ocr_text }}</pre>
+    {% endif %}
+
+    {% if others %}
+    <h2>{{ t(lang,'versions') }}</h2>
+    <div class="list">{% for s in others %}{% include "_row.html" %}{% endfor %}</div>
+    {% endif %}
+  </div>
+
+  <aside class="detail-side">
+    <dl class="facts">
+      <dt>{{ t(lang,'captured') }}</dt><dd class="mono">{{ r.capture_time_utc }}</dd>
+      <dt>{{ t(lang,'posted') }}</dt><dd class="mono">{{ r.post.created_at_utc or '—' }}</dd>
+      <dt>{{ t(lang,'author') }}</dt><dd>@{{ r.post.screen_name or '—' }}</dd>
+      <dt>{{ t(lang,'post_id') }}</dt><dd class="mono">{{ r.tweet_id }}</dd>
+      <dt>{{ t(lang,'language') }}</dt><dd>{{ r.post.lang or '—' }}</dd>
+      <dt>{{ t(lang,'canonical_url') }}</dt><dd><a class="mono small" href="{{ r.canonical_url }}" target="_blank" rel="noopener noreferrer">{{ r.canonical_url }}</a></dd>
+      {% if r.post.quoted_id %}<dt>{{ t(lang,'quoted') }}</dt><dd class="mono">{{ r.post.quoted_id }}</dd>{% endif %}
+    </dl>
+
+    <div class="actions">
+      <a class="btn primary" href="/capture/{{ r.folder }}/zip">↓ {{ t(lang,'download_zip') }}</a>
+      {% if r.has_pdf %}<a class="btn" href="/capture/{{ r.folder }}/pdf">↓ {{ t(lang,'download_pdf') }}</a>{% endif %}
+      <a class="btn" href="/capture/{{ r.folder }}/view" target="_blank">{{ t(lang,'open_record') }} ↗</a>
+      <a class="btn" href="/capture/{{ r.folder }}?verify=1">{{ t(lang,'verify') }}</a>
+      <form method="post" action="/capture/{{ r.folder }}/recapture"><button class="btn ghost" type="submit">↻ {{ t(lang,'recapture') }}</button></form>
+    </div>
+
+    {% if check %}
+    <div class="verify {{ 'ok' if check.ok else 'bad' }}">
+      {% if check.ok %}✓ {{ t(lang,'verify_ok') }}{% else %}✗ {{ t(lang,'verify_fail') }}{% endif %}
+      <div class="mono small">{{ check.files_checked }} {{ t(lang,'files_checked') }}</div>
+      {% for p in check.problems %}<div class="mono small">{{ p.path }}: {{ p.problem }}</div>{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="hashbox">
+      <div class="label">{{ t(lang,'manifest_sha') }}</div>
+      <code class="hash" title="klicken zum Kopieren" onclick="navigator.clipboard.writeText(this.textContent)">{{ r.manifest_sha256 }}</code>
+      <p class="small muted">{{ t(lang,'manifest_note') }}</p>
+    </div>
+
+    <form class="annot" method="post" action="/capture/{{ r.folder }}/annotate">
+      <label>{{ t(lang,'tags') }}<input name="tags" value="{{ r.annotations.tags|join(', ') }}" placeholder="{{ t(lang,'tags_ph') }}"></label>
+      <label>{{ t(lang,'note') }}<textarea name="note" rows="4">{{ r.annotations.note }}</textarea></label>
+      <button class="btn" type="submit">{{ t(lang,'save') }}</button>
+      <p class="small muted">{{ t(lang,'annotation_hint') }}</p>
+    </form>
+  </aside>
+</div>
+{% endblock %}

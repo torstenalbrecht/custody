@@ -1,0 +1,16 @@
+{# Eine Zeile in Capture-Listen. Erwartet: s #}
+<a class="row {{ 'is-unavail' if s.status != 'live' }} {{ 'has-flags' if s.flags }}" href="/capture/{{ s.folder }}">
+  <div class="row-head">
+    <span class="handle">@{{ s.screen_name or 'unknown' }}</span>
+    {% if s.name %}<span class="dname">{{ s.name }}</span>{% endif %}
+    <span class="pill {{ 'live' if s.status == 'live' else 'dead' }}">{{ t(lang, s.status) }}</span>
+    <time class="mono">{{ s.capture_time_utc }}</time>
+  </div>
+  <div class="row-text">{{ (s.text or '—')|truncate(180, True, ' …') }}</div>
+  <div class="row-meta">
+    {% if s.media_count %}<span>{{ s.media_count }} {{ t(lang,'media') }}</span>{% endif %}
+    {% if s.flags %}<span class="warn">{{ s.flags|length }} {{ t(lang,'flag') }}{{ 's' if s.flags|length > 1 }}</span>{% endif %}
+    {% if s.versions %}<span>v{{ s.versions + 1 }}</span>{% endif %}
+    {% for tg in s.tags %}<span class="tag">{{ tg }}</span>{% endfor %}
+  </div>
+</a>
