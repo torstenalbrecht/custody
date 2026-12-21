@@ -40,13 +40,13 @@ def crosscheck(results: list[SourceResult], posts: dict[str, dict | None]) -> tu
     if not with_text:
         flags.append("post_unavailable_everywhere")
         checks.append({"check": "availability", "ok": False,
-                       "detail": "Keine Quelle lieferte den Post-Text."})
+                       "detail": "Keine Quelle lieferte den Post-Text.", "data": {"sources": [], "failed": []}})
         return flags, checks
 
+    failed = [r.name for r in results if not r.ok]
     checks.append({"check": "availability", "ok": True,
-                   "detail": "Verfügbar: " + ", ".join(with_text) +
-                             ("; Fehler: " + ", ".join(r.name for r in results if not r.ok)
-                              if any(not r.ok for r in results) else "")})
+                   "detail": "Verfügbar: " + ", ".join(with_text) + ("; Fehler: " + ", ".join(failed) if failed else ""),
+                   "data": {"sources": list(with_text), "failed": failed}})
 
     # Text
     normed = {n: norm_text(p["text"]) for n, p in with_text.items()}
@@ -55,16 +55,17 @@ def crosscheck(results: list[SourceResult], posts: dict[str, dict | None]) -> tu
         if len(distinct) > 1:
             flags.append("text_differs_between_sources")
             checks.append({"check": "text", "ok": False,
-                           "detail": "Text weicht ab zwischen: " + ", ".join(normed)})
+                           "detail": "Text weicht ab zwischen: " + ", ".join(normed), "data": {"sources": list(normed)}})
         else:
             checks.append({"check": "text", "ok": True,
-                           "detail": "Text stimmt überein (" + ", ".join(normed) + ")"})
+                           "detail": "Text stimmt überein (" + ", ".join(normed) + ")", "data": {"sources": list(normed)}})
 
     # Autor
     authors = {n: (p.get("screen_name") or "").lower() for n, p in live.items() if p.get("screen_name")}
     if len(set(authors.values())) > 1:
         flags.append("author_differs")
-        checks.append({"check": "author", "ok": False, "detail": f"Autor weicht ab: {authors}"})
+        checks.append({"check": "author", "ok": False, "detail": f"Autor weicht ab: {authors}",
+                       "data": {"values": authors}})
 
     # Zeitstempel
     times = {n: p["created_at_utc"] for n, p in live.items() if p.get("created_at_utc")}
@@ -72,7 +73,8 @@ def crosscheck(results: list[SourceResult], posts: dict[str, dict | None]) -> tu
         parsed = [datetime.strptime(v, "%Y-%m-%dT%H:%M:%SZ") for v in times.values()]
         if (max(parsed) - min(parsed)).total_seconds() > 1:
             flags.append("created_at_differs")
-            checks.append({"check": "created_at", "ok": False, "detail": f"Zeitpunkt weicht ab: {times}"})
+            checks.append({"check": "created_at", "ok": False, "detail": f"Zeitpunkt weicht ab: {times}",
+                           "data": {"values": times}})
 
     # Zähler
     for metric in ("likes", "replies", "retweets", "quotes", "views"):
@@ -82,14 +84,17 @@ def crosscheck(results: list[SourceResult], posts: dict[str, dict | None]) -> tu
         nums = list(vals.values())
         if _differs(min(nums), max(nums)):
             flags.append(f"count_differs:{metric}")
-            checks.append({"check": metric, "ok": False, "detail": f"{metric} weichen ab: {vals}"})
+            checks.append({"check": metric, "ok": False, "detail": f"{metric} weichen ab: {vals}",
+                           "data": {"values": vals}})
         else:
-            checks.append({"check": metric, "ok": True, "detail": f"{metric} stimmen überein: {vals}"})
+            checks.append({"check": metric, "ok": True, "detail": f"{metric} stimmen überein: {vals}",
+                           "data": {"values": vals}})
 
     # Medienanzahl
     mcounts = {n: len(p["media"]) for n, p in live.items() if n != "x_page"}
     if len(set(mcounts.values())) > 1:
         flags.append("media_count_differs")
-        checks.append({"check": "media", "ok": False, "detail": f"Medienanzahl weicht ab: {mcounts}"})
+        checks.append({"check": "media", "ok": False, "detail": f"Medienanzahl weicht ab: {mcounts}",
+                       "data": {"values": mcounts}})
 
     return flags, checks

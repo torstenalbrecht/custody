@@ -44,7 +44,7 @@
       <p class="okline">✓ {{ t(lang,'no_flags') }}</p>
     {% endif %}
     <table class="checks">
-      {% for c in r.checks %}<tr><td class="{{ 'ok' if c.ok else 'bad' }}">{{ '✓' if c.ok else '✗' }}</td><th>{{ t(lang, 'c_' ~ c.check) }}</th><td>{{ c.detail }}</td></tr>{% endfor %}
+      {% for c in r.checks %}<tr><td class="{{ 'ok' if c.ok else 'bad' }}">{{ '✓' if c.ok else '✗' }}</td><th>{{ t(lang, 'c_' ~ c.check) }}</th><td>{{ check_text(lang, c) }}</td></tr>{% endfor %}
     </table>
 
     <h2>{{ t(lang,'sources') }}</h2>

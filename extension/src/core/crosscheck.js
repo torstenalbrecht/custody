@@ -28,20 +28,21 @@ export function crosscheck(results, posts) {
   const names = Object.keys(withText);
   if (!names.length) {
     flags.push("post_unavailable_everywhere");
-    checks.push({ check: "availability", ok: false, detail: "Keine Quelle lieferte den Post-Text." });
+    checks.push({ check: "availability", ok: false, detail: "Keine Quelle lieferte den Post-Text.", data: { sources: [], failed: [] } });
     return { flags, checks };
   }
   const failed = results.filter((r) => !r.ok).map((r) => r.name);
   checks.push({ check: "availability", ok: true,
-                detail: "Verfügbar: " + names.join(", ") + (failed.length ? "; Fehler: " + failed.join(", ") : "") });
+                detail: "Verfügbar: " + names.join(", ") + (failed.length ? "; Fehler: " + failed.join(", ") : ""),
+                data: { sources: names, failed } });
 
   if (names.length > 1) {
     const normed = Object.fromEntries(names.map((n) => [n, normText(withText[n].text)]));
     if (new Set(Object.values(normed)).size > 1) {
       flags.push("text_differs_between_sources");
-      checks.push({ check: "text", ok: false, detail: "Text weicht ab zwischen: " + names.join(", ") });
+      checks.push({ check: "text", ok: false, detail: "Text weicht ab zwischen: " + names.join(", "), data: { sources: names } });
     } else {
-      checks.push({ check: "text", ok: true, detail: "Text stimmt überein (" + names.join(", ") + ")" });
+      checks.push({ check: "text", ok: true, detail: "Text stimmt überein (" + names.join(", ") + ")", data: { sources: names } });
     }
   }
 
@@ -49,7 +50,7 @@ export function crosscheck(results, posts) {
     .map(([n, p]) => [n, p.screen_name.toLowerCase()]));
   if (new Set(Object.values(authors)).size > 1) {
     flags.push("author_differs");
-    checks.push({ check: "author", ok: false, detail: "Autor weicht ab: " + JSON.stringify(authors) });
+    checks.push({ check: "author", ok: false, detail: "Autor weicht ab: " + JSON.stringify(authors), data: { values: authors } });
   }
 
   const times = Object.fromEntries(Object.entries(live).filter(([, p]) => p.created_at_utc)
@@ -57,7 +58,7 @@ export function crosscheck(results, posts) {
   const tv = Object.values(times).map((v) => Date.parse(v));
   if (tv.length > 1 && Math.max(...tv) - Math.min(...tv) > 1000) {
     flags.push("created_at_differs");
-    checks.push({ check: "created_at", ok: false, detail: "Zeitpunkt weicht ab: " + JSON.stringify(times) });
+    checks.push({ check: "created_at", ok: false, detail: "Zeitpunkt weicht ab: " + JSON.stringify(times), data: { values: times } });
   }
 
   for (const metric of ["likes", "replies", "retweets", "quotes", "views"]) {
@@ -67,9 +68,9 @@ export function crosscheck(results, posts) {
     if (nums.length < 2) continue;
     if (differs(Math.min(...nums), Math.max(...nums))) {
       flags.push(`count_differs:${metric}`);
-      checks.push({ check: metric, ok: false, detail: `${metric} weichen ab: ${JSON.stringify(vals)}` });
+      checks.push({ check: metric, ok: false, detail: `${metric} weichen ab: ${JSON.stringify(vals)}`, data: { values: vals } });
     } else {
-      checks.push({ check: metric, ok: true, detail: `${metric} stimmen überein: ${JSON.stringify(vals)}` });
+      checks.push({ check: metric, ok: true, detail: `${metric} stimmen überein: ${JSON.stringify(vals)}`, data: { values: vals } });
     }
   }
 
@@ -77,7 +78,7 @@ export function crosscheck(results, posts) {
     .map(([n, p]) => [n, p.media.length]));
   if (new Set(Object.values(mcounts)).size > 1) {
     flags.push("media_count_differs");
-    checks.push({ check: "media", ok: false, detail: "Medienanzahl weicht ab: " + JSON.stringify(mcounts) });
+    checks.push({ check: "media", ok: false, detail: "Medienanzahl weicht ab: " + JSON.stringify(mcounts), data: { values: mcounts } });
   }
   return { flags, checks };
 }

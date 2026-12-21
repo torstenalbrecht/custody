@@ -1,6 +1,41 @@
 // Lesbarer, eigenständiger Evidence-Record (record.html) – Gegenstück zu app/templates/record.html.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const num = (v) => (v === null || v === undefined ? "–" : Number(v).toLocaleString("de-DE"));
+export const fmtNum = (v, lang = "de") => (v === null || v === undefined ? "–"
+  : typeof v === "number" ? v.toLocaleString(lang === "de" ? "de-DE" : "en-US") : String(v));
+
+const CHECK_LABELS = {
+  de: { availability: "Verfügbarkeit", text: "Text", author: "Autor", created_at: "Zeitpunkt", likes: "Likes",
+        replies: "Antworten", retweets: "Reposts", quotes: "Zitate", views: "Aufrufe", media: "Medien" },
+  en: { availability: "availability", text: "text", author: "author", created_at: "timestamp", likes: "likes",
+        replies: "replies", retweets: "reposts", quotes: "quotes", views: "views", media: "media" },
+};
+const CHECK_TEXT = {
+  de: { available: "Verfügbar: {s}", failed: "; Fehler: {s}", none: "Keine Quelle lieferte den Post-Text.",
+        text_bad: "Text weicht ab zwischen: {s}", text_ok: "Text stimmt überein ({s})", author: "Autor weicht ab: {v}",
+        created_at: "Zeitpunkt weicht ab: {v}", metric_bad: "weichen ab: {v}", metric_ok: "stimmen überein: {v}",
+        media: "Medienanzahl weicht ab: {v}" },
+  en: { available: "Available from: {s}", failed: "; failed: {s}", none: "No source returned the post text.",
+        text_bad: "Text differs between: {s}", text_ok: "Text matches ({s})", author: "Author differs: {v}",
+        created_at: "Timestamp differs: {v}", metric_bad: "differ: {v}", metric_ok: "match: {v}",
+        media: "Number of media differs: {v}" },
+};
+
+// Lesbarer Text eines Prüfpunkts in der Sprache des Records (wie check_text in app/i18n.py)
+export function checkText(lang, c) {
+  const d = c.data;
+  if (!d) return c.detail || "";
+  const T = CHECK_TEXT[lang] || CHECK_TEXT.de;
+  const vals = Object.entries(d.values || {}).map(([k, v]) => `${k} ${fmtNum(v, lang)}`).join(" · ");
+  const srcs = (d.sources || []).join(", ");
+  const f = (tpl) => tpl.replace("{s}", srcs).replace("{v}", vals);
+  if (c.check === "availability") {
+    if (!d.sources?.length) return T.none;
+    return f(T.available) + (d.failed?.length ? T.failed.replace("{s}", d.failed.join(", ")) : "");
+  }
+  if (c.check === "text") return f(c.ok ? T.text_ok : T.text_bad);
+  if (["author", "created_at", "media"].includes(c.check)) return f(T[c.check]);
+  return f(c.ok ? T.metric_ok : T.metric_bad);
+}
 
 const FLAG_LABELS = {
   de: {
@@ -60,12 +95,12 @@ export function renderRecord(r, hashes, lang = "de") {
     return `<figure>${el}<figcaption>${esc(m.type)} ${m.index}${dur} · ${cap}</figcaption></figure>`;
   }).join("");
   const metrics = ["likes", "retweets", "replies", "quotes", "views", "bookmarks"]
-    .map((k, i) => `<div><b>${num(p[k])}</b><span>${t.m[i]}</span></div>`).join("");
+    .map((k, i) => `<div><b>${fmtNum(p[k], lang)}</b><span>${t.m[i]}</span></div>`).join("");
   const sources = r.sources.map((s) => `<tr><td>${esc(s.name)}</td><td class="${s.ok ? "ok" : "bad"}">${s.ok ? `ok, ${s.status_code}` : esc(s.error || s.status_code)}<br><span class="mono">${esc(s.fetched_at)}</span></td><td><span class="mono">sources/${esc(s.file)} (${s.bytes} B)</span><br><span class="hash">${hashOf("sources/" + s.file)}</span></td></tr>`).join("");
   const flags = r.flags.length
     ? `<div class="flags">${r.flags.map((f) => `<span>${esc(flagLabel(lang, f))}</span>`).join("")}</div>`
     : `<p class="ok">${t.no_flags}</p>`;
-  const checks = r.checks.map((c) => `<tr><th>${esc(c.check)}</th><td class="${c.ok ? "ok" : "bad"}">${c.ok ? "✓" : "✗"} ${esc(c.detail)}</td></tr>`).join("");
+  const checks = r.checks.map((c) => `<tr><th>${esc((CHECK_LABELS[lang] || CHECK_LABELS.de)[c.check] || c.check)}</th><td class="${c.ok ? "ok" : "bad"}">${c.ok ? "✓" : "✗"} ${esc(checkText(lang, c))}</td></tr>`).join("");
   const files = hashes.map((f) => `<tr><td class="mono" style="width:38%">${esc(f.path)}<br>${f.bytes} B</td><td class="hash">${f.sha256}</td></tr>`).join("");
 
   return `<!DOCTYPE html>

@@ -133,3 +133,45 @@ def flag_label(lang: str, flag: str) -> str:
     base, _, arg = flag.partition(":")
     label = FLAG_LABELS.get(lang, FLAG_LABELS["de"]).get(base, base)
     return f"{label}: {arg}" if arg else label
+
+
+def fmt_num(v, lang: str = "de") -> str:
+    """Tausendertrennung je Sprache: 2.318 (de) bzw. 2,318 (en)."""
+    if v is None:
+        return "–"
+    if not isinstance(v, (int, float)):
+        return str(v)
+    s = f"{v:,}"
+    return s.replace(",", ".") if lang == "de" else s
+
+
+_CHECK_TEXT = {
+    "de": {"available": "Verfügbar: {s}", "failed": "; Fehler: {s}", "none": "Keine Quelle lieferte den Post-Text.",
+           "text_bad": "Text weicht ab zwischen: {s}", "text_ok": "Text stimmt überein ({s})",
+           "author": "Autor weicht ab: {v}", "created_at": "Zeitpunkt weicht ab: {v}",
+           "metric_bad": "weichen ab: {v}", "metric_ok": "stimmen überein: {v}", "media": "Medienanzahl weicht ab: {v}"},
+    "en": {"available": "Available from: {s}", "failed": "; failed: {s}", "none": "No source returned the post text.",
+           "text_bad": "Text differs between: {s}", "text_ok": "Text matches ({s})",
+           "author": "Author differs: {v}", "created_at": "Timestamp differs: {v}",
+           "metric_bad": "differ: {v}", "metric_ok": "match: {v}", "media": "Number of media differs: {v}"},
+}
+
+
+def check_text(lang: str, c: dict) -> str:
+    """Lesbarer Text eines Prüfpunkts in der Sprache des Records. Ältere Captures ohne 'data' behalten 'detail'."""
+    d = c.get("data")
+    if d is None:
+        return c.get("detail", "")
+    T = _CHECK_TEXT.get(lang, _CHECK_TEXT["de"])
+    vals = " · ".join(f"{k} {fmt_num(v, lang)}" for k, v in (d.get("values") or {}).items())
+    srcs = ", ".join(d.get("sources") or [])
+    k = c.get("check")
+    if k == "availability":
+        if not d.get("sources"):
+            return T["none"]
+        return T["available"].format(s=srcs) + (T["failed"].format(s=", ".join(d["failed"])) if d.get("failed") else "")
+    if k == "text":
+        return T["text_ok" if c.get("ok") else "text_bad"].format(s=srcs)
+    if k in ("author", "created_at", "media"):
+        return T[k].format(v=vals)
+    return T["metric_ok" if c.get("ok") else "metric_bad"].format(v=vals)

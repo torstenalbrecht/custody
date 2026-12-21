@@ -67,7 +67,7 @@ For anyone who wants Custody with an archive, search and tags on their own compu
 
 ## Firefox browser extension
 
-If you don't want to run a server, use the Firefox extension in [`extension/`](extension/README.en.md). It adds a "Capture" button to every post on x.com, plus a context menu and a popup for several links. The evidence package is built entirely in the browser and saved as a ZIP in your downloads folder. There is no server and no data is sent to third parties. The package format is identical to the server version's, so packages from the extension also pass its integrity check.
+If you don't want to run a server, use the Firefox extension in [`extension/`](extension/README.en.md). It adds a "Capture" button to every post on x.com, plus a context menu and a popup for several links. The evidence package is built entirely in the browser and saved as a ZIP in your downloads folder. There is no server; only the post's link goes to the sources X, fxtwitter and vxtwitter when you capture it. The package format is identical to the server version's, so packages from the extension also pass its integrity check.
 
 ## Ephemeral mode (public service without storage)
 

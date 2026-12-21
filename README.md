@@ -67,7 +67,7 @@ Für alle, die Custody mit Bestand, Suche und Tags auf dem eigenen Rechner nutze
 
 ## Browser-Erweiterung für Firefox
 
-Wer keinen Server betreiben will, nutzt die Firefox-Erweiterung in [`extension/`](extension/README.md). Damit hat jeder Post auf x.com einen Knopf „Sichern“, dazu gibt es ein Kontextmenü und ein Popup für mehrere Links. Das Evidence-Paket entsteht komplett im Browser und landet als ZIP im Download-Ordner. Es gibt keinen Server und keine Datenübertragung an Dritte. Das Paketformat ist identisch mit dem der Server-Version, Pakete aus der Erweiterung bestehen also auch deren Integritätsprüfung.
+Wer keinen Server betreiben will, nutzt die Firefox-Erweiterung in [`extension/`](extension/README.md). Damit hat jeder Post auf x.com einen Knopf „Sichern“, dazu gibt es ein Kontextmenü und ein Popup für mehrere Links. Das Evidence-Paket entsteht komplett im Browser und landet als ZIP im Download-Ordner. Es gibt keinen Server, beim Sichern geht nur der Link des Posts an die Quellen X, fxtwitter und vxtwitter. Das Paketformat ist identisch mit dem der Server-Version, Pakete aus der Erweiterung bestehen also auch deren Integritätsprüfung.
 
 ## Ephemeral Mode (öffentlicher Betrieb ohne Speicherung)
 

@@ -5,10 +5,12 @@ import { flagLabel } from "../core/record.js";
 const lang = (browser.i18n.getUILanguage() || "en").toLowerCase().startsWith("de") ? "de" : "en";
 const S = {
   de: {
-    local: "läuft lokal", capture: "Sichern", hint: "Ein Link pro Zeile",
+    local: "ohne Konto", capture: "Sichern", hint: "Ein Link pro Zeile",
     placeholder: "https://x.com/nutzer/status/1234567890123456789",
     session: "Diese Sitzung", empty: "Noch nichts gesichert. Tipp: Auf x.com gibt es an jedem Post einen Knopf „Sichern“.",
     footer: "Pakete landen im Download-Ordner unter Custody/.", source: "Quellcode", help: "Hilfe",
+    disclosure: "Beim Sichern geht der Link des Posts an X, fxtwitter.com und vxtwitter.com, ohne deine X-Anmeldung. Sonst wird nichts übertragen.",
+    privacy: "Datenschutz",
     perm_text: "Custody braucht Zugriff auf X und die Quellen-Dienste, um Posts abzurufen.",
     perm_button: "Zugriff erlauben", perm_missing: "Zugriff fehlt – bitte oben erlauben.",
     pending: "wartet", running: "läuft", done: "gesichert", error: "Fehler", unavailable: "nicht verfügbar",
@@ -16,10 +18,12 @@ const S = {
     flag: (n) => `${n} Flag${n > 1 ? "s" : ""}`, media: "Medien", invalid: "Ignoriert:",
   },
   en: {
-    local: "runs locally", capture: "Capture", hint: "One link per line",
+    local: "no account", capture: "Capture", hint: "One link per line",
     placeholder: "https://x.com/user/status/1234567890123456789",
     session: "This session", empty: "Nothing captured yet. Tip: on x.com every post has a “Capture” button.",
     footer: "Packages go to your downloads folder under Custody/.", source: "Source code", help: "Help",
+    disclosure: "Capturing sends the post's link to X, fxtwitter.com and vxtwitter.com, without your X login. Nothing else is transmitted.",
+    privacy: "Privacy",
     perm_text: "Custody needs access to X and the source services to fetch posts.",
     perm_button: "Allow access", perm_missing: "Access missing – please allow it above.",
     pending: "pending", running: "running", done: "captured", error: "error", unavailable: "unavailable",
@@ -30,7 +34,10 @@ const S = {
 
 const $ = (id) => document.getElementById(id);
 document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = S[el.dataset.i18n]; });
-if (lang === "en") document.getElementById("help").href = "https://crisisindata.org/en/custody/support";
+if (lang === "en") {
+  document.getElementById("help").href = "https://crisisindata.org/en/custody/support";
+  document.getElementById("privacy").href = "https://crisisindata.org/en/custody/privacy";
+}
 $("urls").placeholder = S.placeholder;
 
 async function checkPermissions() {

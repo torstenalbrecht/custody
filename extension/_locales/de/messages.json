@@ -1,7 +1,17 @@
 {
-  "extName": { "message": "Custody – Beweissicherung für X-Posts" },
-  "extDescription": { "message": "Sichert öffentliche X-Posts als nachprüfbares Evidence-Paket: Rohantworten mehrerer Quellen, Quellenabgleich, Medien und SHA-256-Manifest. Alles läuft lokal im Browser, nichts wird an Dritte übertragen." },
-  "actionTitle": { "message": "Custody: Post sichern" },
-  "menuCaptureLink": { "message": "Post mit Custody sichern" },
-  "menuCapturePage": { "message": "Diesen Post mit Custody sichern" }
+  "extName": {
+    "message": "Custody – Beweissicherung für X-Posts"
+  },
+  "extDescription": {
+    "message": "Sichert öffentliche X-Posts als prüfbares Evidence-Paket: Rohantworten mehrerer Quellen, Abgleich, Medien, SHA-256-Manifest. Ohne Konto und Server; beim Sichern geht nur der Post-Link an X, fxtwitter und vxtwitter."
+  },
+  "actionTitle": {
+    "message": "Custody: Post sichern"
+  },
+  "menuCaptureLink": {
+    "message": "Post mit Custody sichern"
+  },
+  "menuCapturePage": {
+    "message": "Diesen Post mit Custody sichern"
+  }
 }

@@ -67,3 +67,15 @@ test("Medien-Limit", async () => {
   assert.equal(res.record.media[0].ok, false);
   assert.match(res.record.media[0].error, /too large/);
 });
+
+test("Record: Abgleich und Zahlen in der Sprache des Records", async () => {
+  const { checkText, fmtNum } = await import("../src/core/record.js");
+  const c = { check: "likes", ok: false, data: { values: { syndication: 120, fxtwitter: 480 } } };
+  assert.equal(checkText("en", c), "differ: syndication 120 · fxtwitter 480");
+  assert.equal(checkText("de", { check: "text", ok: false, data: { sources: ["syndication", "fxtwitter"] } }),
+               "Text weicht ab zwischen: syndication, fxtwitter");
+  assert.equal(fmtNum(2318, "en"), "2,318");
+  assert.equal(fmtNum(2318, "de"), "2.318");
+  const res = await runCapture({ tweetId: "1900000000000000002", fetchFn: mockFetch, lang: "en" });
+  assert.ok(res.record.checks.every((ch) => ch.data));
+});

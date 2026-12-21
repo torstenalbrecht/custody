@@ -3,12 +3,12 @@
 (() => {
   const DE = (browser.i18n.getUILanguage() || navigator.language || "en").toLowerCase().startsWith("de");
   const T = DE
-    ? { btn: "Sichern", title: "Diesen Post mit Custody sichern", queued: "Wird gesichert …",
+    ? { btn: "Sichern", title: "Diesen Post mit Custody sichern. Sendet den Link des Posts an X, fxtwitter.com und vxtwitter.com.", queued: "Wird gesichert …",
         done: "Gesichert – ZIP im Download-Ordner (Custody/)", error: "Sichern fehlgeschlagen",
-        perm: "Custody braucht Zugriff: Bitte im Custody-Symbol der Symbolleiste erlauben.", flags: "Abweichungen" }
-    : { btn: "Capture", title: "Capture this post with Custody", queued: "Capturing …",
+        perm: "Custody braucht Zugriff: Bitte im Custody-Symbol der Symbolleiste erlauben.", flags: (n) => (n === 1 ? "Abweichung" : "Abweichungen") }
+    : { btn: "Capture", title: "Capture this post with Custody. Sends the post's link to X, fxtwitter.com and vxtwitter.com.", queued: "Capturing …",
         done: "Captured – ZIP in your downloads folder (Custody/)", error: "Capture failed",
-        perm: "Custody needs access: please allow it via the Custody toolbar icon.", flags: "discrepancies" };
+        perm: "Custody needs access: please allow it via the Custody toolbar icon.", flags: (n) => (n === 1 ? "discrepancy" : "discrepancies") };
 
   function icon() {
     // Schild mit Haken, per DOM-Methoden gebaut
@@ -85,7 +85,7 @@
     const btn = pending.get(it.tweetId);
     if (it.state === "done") {
       const n = it.summary?.flags?.length || 0;
-      toast(n ? `${T.done} · ${n} ${T.flags}` : T.done, n ? "warn" : "ok");
+      toast(n ? `${T.done} · ${n} ${T.flags(n)}` : T.done, n ? "warn" : "ok");
       if (btn) { reset(btn); btn.classList.add("saved"); pending.delete(it.tweetId); }
     } else if (it.state === "error") {
       toast(`${T.error}: ${it.error}`, "error");

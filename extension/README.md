@@ -27,7 +27,7 @@ Pakete aus der Erweiterung lassen sich auch in eine Custody-Server-Instanz legen
 
 ## Datenschutz
 
-- **Kein Datenabfluss:** Die Erweiterung sendet keine Daten an die Entwickler:innen oder an Dritte. Sie ruft nur die Quellen selbst ab, um den angefragten Post zu sichern. Im Manifest ist das als `data_collection_permissions: none` erklärt.
+- **Sparsame Übertragung:** Die Erweiterung sendet keine Daten an die Entwickler. Beim Sichern geht nur der Link des Posts an die Quellen (X, fxtwitter, vxtwitter), ohne Cookies und ohne X-Anmeldung. Popup und Tooltip des Knopfs sagen das. Damit sind Mozillas Bedingungen für vom Nutzer ausgelöste Übertragungen erfüllt, und das Manifest erklärt `data_collection_permissions: none`. Datenschutzerklärung: https://crisisindata.org/custody/privacy
 - **Ohne Anmeldung:** Alle Abrufe laufen mit `credentials: "omit"`. Die eigene X-Anmeldung wird nie mitgeschickt, gesichert wird also die öffentliche Sicht.
 - **Keine Speicherung:** Die Erweiterung legt nichts dauerhaft ab. Die Liste im Popup existiert nur im Arbeitsspeicher, bis Firefox die Erweiterung schlafen legt oder neu startet.
 - **Knopf auf x.com:** Das Skript dort liest nur den Link des jeweiligen Posts.

@@ -265,3 +265,16 @@ def test_desktop_helpers(tmp_path, monkeypatch):
     lock.write_text('{"url": "http://127.0.0.1:9/"}')
     assert desktop.running_instance(lock) is None                       # niemand antwortet
     assert 1024 < desktop.free_port() < 65536
+
+
+def test_check_text_and_numbers_follow_record_language():
+    from app.i18n import check_text, fmt_num
+    c = {"check": "likes", "ok": True, "detail": "likes stimmen überein: …",
+         "data": {"values": {"syndication": 2318, "fxtwitter": 2331}}}
+    assert check_text("en", c) == "match: syndication 2,318 · fxtwitter 2,331"
+    assert check_text("de", c) == "stimmen überein: syndication 2.318 · fxtwitter 2.331"
+    a = {"check": "availability", "ok": True, "data": {"sources": ["syndication", "fxtwitter"], "failed": ["vxtwitter"]}}
+    assert check_text("en", a) == "Available from: syndication, fxtwitter; failed: vxtwitter"
+    # ältere Captures ohne strukturierte Daten behalten ihren Text
+    assert check_text("en", {"check": "text", "ok": False, "detail": "alt"}) == "alt"
+    assert fmt_num(184220, "en") == "184,220" and fmt_num(184220, "de") == "184.220"

@@ -115,7 +115,7 @@
 {% endif %}
 <table>
   {% for c in r.checks %}
-  <tr><th>{{ c.check }}</th><td class="{{ 'ok' if c.ok else 'bad' }}">{{ '✓' if c.ok else '✗' }} {{ c.detail }}</td></tr>
+  <tr><th>{{ t(lang, 'c_' ~ c.check) }}</th><td class="{{ 'ok' if c.ok else 'bad' }}">{{ '✓' if c.ok else '✗' }} {{ check_text(lang, c) }}</td></tr>
   {% endfor %}
 </table>
 

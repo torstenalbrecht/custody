@@ -1,7 +1,7 @@
 // Custody für Firefox – Hintergrund (Event Page).
 // Nimmt Aufträge von Popup, Kontextmenü und dem „Sichern“-Knopf auf x.com an, arbeitet sie
 // nacheinander ab und legt jedes Evidence-Paket als ZIP im Download-Ordner ab (Custody/…).
-// Es wird nichts in der Erweiterung gespeichert und nichts an Dritte außer den Quellen gesendet.
+// Es wird nichts in der Erweiterung gespeichert. Nach außen geht nur der Link des Posts an die Quellen.
 import { runCapture } from "./core/capture.js";
 import { parseLines } from "./core/parse.js";
 import { HOST_ORIGINS } from "./core/sources.js";

@@ -27,7 +27,7 @@ Packages from the extension also work with a Custody server instance. An unpacke
 
 ## Privacy
 
-- **No data leaves the extension:** it sends no data to its developers or any third party. It only contacts the sources themselves to capture the requested post. The manifest declares this as `data_collection_permissions: none`.
+- **Minimal transmission:** the extension sends no data to its developers. When you capture a post, only that post's link goes to the sources (X, fxtwitter, vxtwitter), without cookies or your X login. The popup and the button's tooltip say so, which meets Mozilla's conditions for user-initiated transmission; the manifest therefore declares `data_collection_permissions: none`. Privacy policy: https://crisisindata.org/en/custody/privacy
 - **Logged out:** all requests use `credentials: "omit"`. Your own X login is never sent, so captures show the public view.
 - **No storage:** the extension stores nothing permanently. The popup list lives only in memory until Firefox suspends or restarts the extension.
 - **Button on x.com:** the script there only reads the link of the post in question.

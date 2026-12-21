@@ -3,18 +3,19 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, select_autoescape
+from jinja2 import Environment, FileSystemLoader, pass_context, select_autoescape
 
 from . import config
-from .i18n import flag_label, t
+from .i18n import check_text, flag_label, fmt_num, t
 
 TEMPLATES = Path(__file__).parent / "templates"
 
 env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]))
 
 
-def _num(v):
-    return "–" if v is None else f"{v:,}".replace(",", ".")
+@pass_context
+def _num(ctx, v):
+    return fmt_num(v, ctx.get("lang") or "de")
 
 
 def _dur(ms):
@@ -23,7 +24,7 @@ def _dur(ms):
 
 env.filters["num"] = _num
 env.filters["dur"] = _dur
-env.globals.update(TOOL=config.TOOL_NAME, VERSION=config.VERSION, t=t, flag_label=flag_label)
+env.globals.update(TOOL=config.TOOL_NAME, VERSION=config.VERSION, t=t, flag_label=flag_label, check_text=check_text)
 
 
 def render_record_html(record: dict, evidence_hashes: list[dict], lang: str = "de") -> str:
