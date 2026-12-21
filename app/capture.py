@@ -220,7 +220,7 @@ def run_capture(tweet_id: str, screen_name: str | None = None,
 
 
 ANNOTATION_FILES = {"annotations.json"}
-MANIFEST_EXCLUDE = {"manifest.json", "manifest.sha256", "SHA256SUMS"} | ANNOTATION_FILES
+MANIFEST_EXCLUDE = {"manifest.json", "manifest.sha256", "SHA256SUMS", "VERIFY.txt"} | ANNOTATION_FILES
 
 
 def _hash_tree(root: Path) -> list[dict]:

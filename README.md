@@ -61,6 +61,10 @@ data/captures/20261211T071618Z_handle_1900000000000000099/
 
 Geschrieben wird zuerst in `.tmp_…` und danach atomar umbenannt, sodass halbe Captures nie im Index landen.
 
+## Browser-Erweiterung für Firefox
+
+Wer keinen Server betreiben will, nutzt die Firefox-Erweiterung in [`extension/`](extension/README.md). Damit hat jeder Post auf x.com einen Knopf „Sichern“, dazu gibt es ein Kontextmenü und ein Popup für mehrere Links. Das Evidence-Paket entsteht komplett im Browser und landet als ZIP im Download-Ordner. Es gibt keinen Server und keine Datenübertragung an Dritte. Das Paketformat ist identisch mit dem der Server-Version, Pakete aus der Erweiterung bestehen also auch deren Integritätsprüfung.
+
 ## Ephemeral Mode (öffentlicher Betrieb ohne Speicherung)
 
 Mit `CUSTODY_EPHEMERAL=1` speichert Custody nichts dauerhaft. Das ist der Modus für einen öffentlich erreichbaren Dienst.
@@ -76,9 +80,11 @@ docker compose -f compose.ephemeral.yaml up -d --build
 - **HTTP-Header:** Alle Antworten tragen `Cache-Control: no-store` und `Referrer-Policy: no-referrer`.
 - **`compose.ephemeral.yaml`:** Das Container-Dateisystem ist schreibgeschützt, geschrieben wird nur in ein tmpfs im RAM (1 GB). Ein Neustart löscht damit garantiert alles. Videos sind auf 100 MB pro Datei begrenzt, damit der RAM reicht. *Diese Datei wurde syntaktisch geprüft, aber noch nicht als laufender Container getestet.*
 
+**Öffentlich betreiben:** Eine Schritt-für-Schritt-Anleitung für Server, Cloudflare Tunnel und Cloudflare-Einstellungen steht in [`deploy/README.md`](deploy/README.md). Dazu gehören Impressum und Datenschutzerklärung als Seiten der App, Rate-Limit, Batch-Obergrenze und ein Smoke-Test (`deploy/smoketest.py`). Eine Vorlage für die Interessenabwägung liegt in [`docs/interessenabwaegung.md`](docs/interessenabwaegung.md).
+
 **Was der Ephemeral Mode nicht abdeckt** (Aufgabe der Betreiber:innen):
 - **Reverse Proxy / Cloudflare:** Deren Logs enthalten weiterhin die Pfade. Die sind aber unkritisch: `/dl/<token>` und `/jobs/<id>` sind Zufallswerte, und die Post-Links gehen per POST im Request-Body raus, nicht in der URL. Bei Cloudflare ist zusätzlich die IP-Adresse der Nutzer:innen zu beachten (Auftragsverarbeitung, USA-Transfer).
-- Datenschutzerklärung und Impressum für den Dienst.
+- Betreiberangaben für Impressum und Datenschutzerklärung (`deploy/custody.env`) eintragen und die Texte prüfen.
 - Eine kurze, dokumentierte Interessenabwägung (Art. 6 Abs. 1 lit. f DSGVO).
 
 ## API
@@ -114,6 +120,10 @@ Darüber lässt sich z. B. ein Monitor anbinden, der auffällige Posts automatis
 | `CUSTODY_EPHEMERAL` | `0` | `1` = Ephemeral Mode, siehe oben |
 | `CUSTODY_EPHEMERAL_TTL` | `600` | Sekunden bis zur Löschung nicht abgerufener Pakete |
 | `CUSTODY_TMP` | System-Temp | Arbeitsverzeichnis im Ephemeral Mode (am besten tmpfs) |
+| `CUSTODY_RATE_LIMIT` / `_WINDOW` | `0` / `3600` | höchstens N Posts pro Client und Zeitfenster (0 = aus); IP nur als HMAC im RAM |
+| `CUSTODY_MAX_BATCH` | `0` | höchstens N Links pro Auftrag (0 = unbegrenzt) |
+| `CUSTODY_LEGAL_PAGES` | `1` im Ephemeral Mode | Impressum und Datenschutzerklärung (`/impressum`, `/datenschutz`, `/imprint`, `/privacy`) |
+| `CUSTODY_OPERATOR_NAME` / `_ADDRESS` / `_EMAIL` | – | Betreiberangaben für die Rechtstexte; Adresszeilen mit `\|` trennen |
 
 ## Design
 

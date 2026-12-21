@@ -32,6 +32,9 @@
     {% if not ephemeral %}<a href="/export/json">{{ t(lang,'export_json') }}</a>
     <a href="/export/csv">{{ t(lang,'export_csv') }}</a>{% endif %}
     <a href="/api/docs">API</a>
+    {% if legal %}<a href="{{ '/impressum' if lang == 'de' else '/imprint' }}">{{ 'Impressum' if lang == 'de' else 'Legal notice' }}</a>
+    <a href="{{ '/datenschutz' if lang == 'de' else '/privacy' }}">{{ 'Datenschutz' if lang == 'de' else 'Privacy' }}</a>{% endif %}
+    <a href="https://gitlab.com/powertothepeople/custody">Source</a>
   </div>
 </footer>
 </body>

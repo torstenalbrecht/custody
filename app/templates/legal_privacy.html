@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Datenschutz' if lang == 'de' else 'Privacy policy' }}{% endblock %}
+{% block main %}
+<article class="legal">
+{% if lang == 'de' %}
+  <h1>Datenschutzerklärung</h1>
+  <p class="lead">Kurz gesagt: {{ TOOL }} speichert nichts dauerhaft. Gesicherte Posts liegen höchstens
+     {{ ttl_min }} Minuten zum einmaligen Download bereit und werden danach gelöscht. Es gibt kein Tracking,
+     keine Analyse-Tools, keine Werbung und keine externen Schriften oder Skripte.</p>
+
+  <h2>1. Verantwortlicher</h2>
+  <p>{% if op.name %}{{ op.name }}{% else %}<span class="missing">[CUSTODY_OPERATOR_NAME]</span>{% endif %}<br>
+     {% for line in op.address %}{{ line }}<br>{% else %}<span class="missing">[CUSTODY_OPERATOR_ADDRESS]</span><br>{% endfor %}
+     E-Mail: {% if op.email %}<a href="mailto:{{ op.email }}">{{ op.email }}</a>{% else %}<span class="missing">[CUSTODY_OPERATOR_EMAIL]</span>{% endif %}</p>
+
+  <h2>2. Aufruf der Website</h2>
+  <p>Beim Aufruf verarbeitet der Server technisch notwendige Verbindungsdaten (IP-Adresse, Zeitpunkt, angefragte
+     Seite, Browser-Kennung), um die Seite auszuliefern. {{ TOOL }} schreibt <b>keine Zugriffsprotokolle</b>.</p>
+  <p>Zum Schutz vor Missbrauch ist die Zahl der Captures pro Nutzer:in begrenzt{% if rate_limit %} (höchstens
+     {{ rate_limit }} pro {{ rate_window_min }} Minuten){% endif %}. Dafür wird aus der IP-Adresse ein Hashwert mit einem
+     zufälligen, bei jedem Neustart wechselnden Schlüssel gebildet und nur im Arbeitsspeicher gehalten, bis das
+     Zeitfenster abgelaufen ist. Die IP-Adresse selbst wird nicht gespeichert.</p>
+  <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse liegt im sicheren und stabilen
+     Betrieb des Dienstes.</p>
+
+  <h2>3. Hosting und Cloudflare</h2>
+  <p>Der Server wird betrieben bei: {{ hosting }}. Mit dem Hoster besteht ein Vertrag zur
+     Auftragsverarbeitung (Art. 28 DSGVO).</p>
+  <p>Der Zugriff aus dem Internet läuft über Cloudflare (Cloudflare, Inc., 101 Townsend St., San Francisco,
+     CA 94107, USA) als Reverse Proxy. Cloudflare verarbeitet dabei die Verbindungsdaten aus Abschnitt 2, unter
+     anderem zur Abwehr von Angriffen. Mit Cloudflare besteht ein Vertrag zur Auftragsverarbeitung. Cloudflare ist
+     unter dem EU-U.S. Data Privacy Framework zertifiziert; Übermittlungen in die USA stützen sich auf den
+     Angemessenheitsbeschluss der EU-Kommission (Art. 45 DSGVO). Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO
+     (sicherer, schneller Betrieb).</p>
+
+  <h2>4. Sichern von Posts</h2>
+  <p>Wenn Sie einen Link oder eine Post-ID eingeben, ruft der Server den öffentlichen Post bei folgenden Stellen
+     ab: X Corp. (x.com, cdn.syndication.twimg.com, pbs.twimg.com, video.twimg.com) sowie die Dienste FxTwitter
+     (api.fxtwitter.com) und vxTwitter (api.vxtwitter.com). Diese Stellen sehen die Anfrage unseres Servers, nicht
+     Ihre IP-Adresse.</p>
+  <p>Verarbeitet werden dabei personenbezogene Daten der Person, die den Post veröffentlicht hat: Name und
+     Benutzername, Text, Zeitpunkt, Bilder und Videos, Reaktionszahlen und ggf. Community Notes. Zweck ist die
+     Beweissicherung öffentlicher Äußerungen, etwa zur Dokumentation von Desinformation, Hetze oder Drohungen, für
+     Recherche, Meldungen oder Strafanzeigen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; die Posts sind von
+     den Verfasser:innen selbst öffentlich gemacht worden, und es wird nur ein einzelner Post auf Anfrage
+     gesichert, ohne Profilbildung.</p>
+  <p><b>Speicherdauer:</b> Der Capture entsteht in einem temporären Ordner, der sofort nach dem Packen gelöscht
+     wird. Das Evidence-Paket liegt bis zum ersten Download, höchstens {{ ttl_min }} Minuten, im Arbeitsspeicher
+     bzw. in einem flüchtigen Speicherbereich und wird dann gelöscht. Die eingegebenen Links werden mit Ablauf
+     derselben Frist vergessen. Es gibt keinen Index, keine Suche und keine Kopie auf dem Server.</p>
+  <p>Für das heruntergeladene Paket und seine weitere Verwendung sind Sie selbst verantwortlich.</p>
+
+  <h2>5. Cookies</h2>
+  <p>{{ TOOL }} setzt nur dann ein Cookie (<code>lang</code>, Laufzeit 1 Jahr), wenn Sie die Sprache aktiv
+     umschalten, um diese Auswahl zu speichern. Dieses Cookie ist für den gewünschten Dienst unbedingt erforderlich
+     und daher nach § 25 Abs. 2 Nr. 2 TDDDG einwilligungsfrei. Weitere Cookies, Tracking oder Fingerprinting gibt
+     es nicht.</p>
+
+  <h2>6. Ihre Rechte</h2>
+  <p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung
+     der Verarbeitung (Art. 18) und Widerspruch gegen Verarbeitungen auf Grundlage von Art. 6 Abs. 1 lit. f
+     (Art. 21). Da {{ TOOL }} nichts dauerhaft speichert, liegen nach Ablauf der genannten Fristen in der Regel
+     keine Daten mehr vor, über die Auskunft erteilt werden könnte.</p>
+  <p>Wenden Sie sich dafür an die oben genannte E-Mail-Adresse. Sie haben außerdem das Recht, sich bei einer
+     Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO), zum Beispiel bei: {{ authority }}.</p>
+
+  <h2>7. Quellcode</h2>
+  <p>Wie der Dienst arbeitet, lässt sich im öffentlichen Quellcode nachprüfen:
+     <a href="https://gitlab.com/powertothepeople/custody">gitlab.com/powertothepeople/custody</a>.</p>
+
+  <p class="small muted">Stand: Dezember 2026</p>
+{% else %}
+  <h1>Privacy policy</h1>
+  <p class="lead">In short: {{ TOOL }} stores nothing permanently. Captured posts are available for a single
+     download for at most {{ ttl_min }} minutes and deleted afterwards. There is no tracking, no analytics, no
+     advertising and no external fonts or scripts.</p>
+
+  <h2>1. Controller</h2>
+  <p>{% if op.name %}{{ op.name }}{% else %}<span class="missing">[CUSTODY_OPERATOR_NAME]</span>{% endif %}<br>
+     {% for line in op.address %}{{ line }}<br>{% else %}<span class="missing">[CUSTODY_OPERATOR_ADDRESS]</span><br>{% endfor %}
+     E-mail: {% if op.email %}<a href="mailto:{{ op.email }}">{{ op.email }}</a>{% else %}<span class="missing">[CUSTODY_OPERATOR_EMAIL]</span>{% endif %}</p>
+
+  <h2>2. Visiting the website</h2>
+  <p>When you visit the site, the server processes technically necessary connection data (IP address, time,
+     requested page, browser identifier) to deliver it. {{ TOOL }} writes <b>no access logs</b>.</p>
+  <p>To prevent abuse, the number of captures per user is limited{% if rate_limit %} (at most {{ rate_limit }}
+     per {{ rate_window_min }} minutes){% endif %}. For this, a hash of your IP address is computed with a random key
+     that changes on every restart, and kept only in memory until the time window has passed. The IP address
+     itself is not stored.</p>
+  <p>The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is the secure and stable operation of the
+     service.</p>
+
+  <h2>3. Hosting and Cloudflare</h2>
+  <p>The server is operated by: {{ hosting }}, under a data processing agreement (Art. 28 GDPR).</p>
+  <p>Access from the internet goes through Cloudflare (Cloudflare, Inc., 101 Townsend St., San Francisco,
+     CA 94107, USA) as a reverse proxy. Cloudflare processes the connection data from section 2, among other
+     things to fend off attacks, under a data processing agreement. Cloudflare is certified under the EU-U.S.
+     Data Privacy Framework; transfers to the US rely on the European Commission's adequacy decision
+     (Art. 45 GDPR). The legal basis is Art. 6(1)(f) GDPR (secure, fast operation).</p>
+
+  <h2>4. Capturing posts</h2>
+  <p>When you enter a link or post ID, the server fetches the public post from: X Corp. (x.com,
+     cdn.syndication.twimg.com, pbs.twimg.com, video.twimg.com) and the services FxTwitter (api.fxtwitter.com)
+     and vxTwitter (api.vxtwitter.com). These parties see a request from our server, not your IP address.</p>
+  <p>This involves personal data of the person who published the post: name and username, text, time, images
+     and videos, engagement counts and, where present, Community Notes. The purpose is to preserve evidence of
+     public statements, for example to document disinformation, hate speech or threats for research, reports or
+     criminal complaints. The legal basis is Art. 6(1)(f) GDPR; the authors made these posts public themselves,
+     and only a single post is captured on request, without any profiling.</p>
+  <p><b>Retention:</b> each capture is created in a temporary folder that is deleted right after packaging. The
+     evidence package is kept in memory or volatile storage until its first download, for at most
+     {{ ttl_min }} minutes, and then deleted. The links you entered are forgotten after the same period. There is
+     no index, no search and no copy on the server.</p>
+  <p>You are responsible for the downloaded package and how you use it.</p>
+
+  <h2>5. Cookies</h2>
+  <p>{{ TOOL }} sets a cookie (<code>lang</code>, valid for 1 year) only when you actively switch the language,
+     to remember that choice. This cookie is strictly necessary for the service you requested and therefore
+     exempt from consent under § 25(2) no. 2 TDDDG. There are no other cookies, no tracking and no
+     fingerprinting.</p>
+
+  <h2>6. Your rights</h2>
+  <p>You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of
+     processing (Art. 18) and to object to processing based on Art. 6(1)(f) (Art. 21). Since {{ TOOL }} stores
+     nothing permanently, there is usually no data left to report on once the periods above have passed.</p>
+  <p>To exercise these rights, contact the e-mail address above. You also have the right to lodge a complaint
+     with a data protection supervisory authority (Art. 77 GDPR), for example: {{ authority }}.</p>
+
+  <h2>7. Source code</h2>
+  <p>You can check how the service works in its public source code:
+     <a href="https://gitlab.com/powertothepeople/custody">gitlab.com/powertothepeople/custody</a>.</p>
+
+  <p class="small muted">Last updated: December 2026</p>
+{% endif %}
+</article>
+{% endblock %}

@@ -1,0 +1,7 @@
+{
+  "extName": { "message": "Custody – evidence capture for X posts" },
+  "extDescription": { "message": "Captures public X posts as a verifiable evidence package: raw responses from several sources, cross-check, media and a SHA-256 manifest. Everything runs locally in your browser; nothing is sent to third parties." },
+  "actionTitle": { "message": "Custody: capture post" },
+  "menuCaptureLink": { "message": "Capture post with Custody" },
+  "menuCapturePage": { "message": "Capture this post with Custody" }
+}

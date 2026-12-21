@@ -1,0 +1,15 @@
+{
+  "name": "custody-firefox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Custody – chain of custody for public X posts, as a Firefox extension",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "lint": "web-ext lint",
+    "build": "web-ext build",
+    "start": "web-ext run --url https://x.com",
+    "sign": "web-ext sign --channel=unlisted"
+  }
+}

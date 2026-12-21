@@ -136,3 +136,14 @@ pre.ocr { white-space: pre-wrap; background: var(--raise); border: 1px solid var
 .eph-item { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .eph-dl { margin: 8px 10px 4px 0; }
 .jobtable td { padding: 10px 8px; }
+
+/* Rechtstexte, Fehlerseite */
+.legal { max-width: 72ch; }
+.legal h1 { margin-bottom: 14px; }
+.legal p { font: 15.5px/1.6 var(--serif); margin: 0 0 12px; }
+.legal .lead { font-size: 17px; border-left: 3px solid var(--acc); padding-left: 14px; }
+.legal code { font: 13px var(--mono); background: var(--panel2); padding: 0 4px; }
+.missing { color: var(--bad); font: 600 13px var(--mono); background: color-mix(in srgb, var(--bad) 10%, transparent); padding: 0 4px; }
+.errorbox { max-width: 60ch; padding: 40px 0; }
+.errorbox .code { font-size: 56px; font-weight: 700; color: var(--bad); line-height: 1; }
+.errorbox p { font: 17px/1.5 var(--serif); margin: 14px 0 22px; }

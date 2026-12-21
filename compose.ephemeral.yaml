@@ -10,15 +10,21 @@ services:
     read_only: true                # Container-Dateisystem schreibgeschützt …
     tmpfs:
       - /tmp:size=1g,mode=1777     # … geschrieben wird nur in den RAM; weg bei jedem Neustart
+    env_file:
+      - path: deploy/custody.env   # Betreiberangaben (Impressum/Datenschutz), siehe custody.env.example
+        required: true
     environment:
       CUSTODY_EPHEMERAL: "1"
+      CUSTODY_LEGAL_PAGES: "1"     # /impressum, /datenschutz, /imprint, /privacy
+      CUSTODY_RATE_LIMIT: "30"     # höchstens 30 Posts …
+      CUSTODY_RATE_WINDOW: "3600"  # … pro Stunde und Client (IP nur als HMAC im RAM)
+      CUSTODY_MAX_BATCH: "10"      # höchstens 10 Links pro Auftrag
       CUSTODY_EPHEMERAL_TTL: "600" # Sekunden bis zur Löschung nicht abgerufener Pakete
       CUSTODY_TMP: /tmp/custody
       CUSTODY_DATA: /tmp/unused    # wird im Ephemeral Mode nicht benutzt
       CUSTODY_MAX_MEDIA_MB: "100"  # begrenzt den RAM-Bedarf pro Video
       CUSTODY_LANG: de
       XDG_CACHE_HOME: /tmp/.cache  # Font-Cache von WeasyPrint/fontconfig
-      # CUSTODY_API_TOKEN: "lange-zufaellige-zeichenkette"
     logging:
       driver: local
       options:

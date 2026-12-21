@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .venv/
+deploy/custody.env
+extension/node_modules/
+extension/dist/

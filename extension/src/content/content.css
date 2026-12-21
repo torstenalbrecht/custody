@@ -1,0 +1,18 @@
+.custody-btn {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 0 8px; height: 28px;
+  font: 600 13px system-ui, sans-serif; color: rgb(113, 118, 123); background: transparent;
+  border: 1px solid transparent; border-radius: 999px; cursor: pointer;
+}
+.custody-btn:hover { color: #2F6F8F; background: rgba(47, 111, 143, .1); }
+.custody-btn.busy { opacity: .6; cursor: progress; }
+.custody-btn.saved { color: #4E7F2F; }
+#custody-toast {
+  position: fixed; z-index: 2147483647; left: 50%; bottom: 24px; transform: translateX(-50%);
+  max-width: min(90vw, 520px); padding: 10px 16px; border-left: 4px solid #2F6F8F;
+  background: #1D2430; color: #EEF1F3; font: 500 14px/1.4 system-ui, sans-serif;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .3); border-radius: 2px;
+}
+#custody-toast.ok { border-left-color: #4E7F2F; }
+#custody-toast.warn { border-left-color: #A8742A; }
+#custody-toast.error { border-left-color: #B3302A; }
+#custody-toast[hidden] { display: none; }

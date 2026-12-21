@@ -207,3 +207,46 @@ def test_ephemeral_expiry(tmp_path, monkeypatch):
     import time; time.sleep(0.01)
     assert ephemeral.purge() == 1 and not res.zip_path.exists()
     assert ephemeral.take(res.token) is None
+
+
+def test_rate_limit_batch_and_legal(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import jobs, ratelimit
+    from app.main import app
+    from tests.mocks import transport
+    monkeypatch.setattr(config, "CAPTURES_DIR", tmp_path / "captures")
+    monkeypatch.setattr(config, "PDF_ENABLED", False)
+    monkeypatch.setattr(config, "OCR_ENABLED", False)
+    monkeypatch.setattr(config, "RATE_LIMIT", 3)
+    monkeypatch.setattr(config, "MAX_BATCH", 2)
+    monkeypatch.setattr(config, "LEGAL_PAGES", True)
+    monkeypatch.setattr(config, "OPERATOR_NAME", "Erika Musterfrau")
+    monkeypatch.setattr(config, "OPERATOR_ADDRESS", "Musterweg 1|30159 Hannover")
+    jobs.transport_factory = transport
+    ratelimit.reset()
+    c = TestClient(app)
+    ip = {"CF-Connecting-IP": "203.0.113.7"}
+    ids = ["1900000000000000001", "1900000000000000002", "1234567890123"]
+
+    assert c.post("/api/captures", json={"urls": ids}, headers=ip).status_code == 413   # > MAX_BATCH
+    assert c.post("/api/captures", json={"urls": ids[:2]}, headers=ip).status_code == 200
+    r = c.post("/api/captures", json={"urls": ids[:2]}, headers=ip)                     # 2+2 > 3
+    assert r.status_code == 429 and int(r.headers["retry-after"]) > 0
+    assert c.post("/api/captures", json={"urls": ids[:1]}, headers=ip).status_code == 200  # 3 von 3
+    other = {"CF-Connecting-IP": "198.51.100.9"}
+    assert c.post("/api/captures", json={"urls": ids[:1]}, headers=other).status_code == 200
+    # Formular bekommt eine HTML-Fehlerseite statt JSON
+    r = c.post("/capture", data={"urls": ids[0]}, headers={**ip, "Accept": "text/html"})
+    assert r.status_code == 429 and "<html" in r.text
+    # Keine IP im Speicher, nur HMAC
+    assert "203.0.113.7" not in repr(ratelimit._hits)
+
+    # Rechtstexte: Betreiberdaten, fehlende Angaben sichtbar markiert, kein Cookie beim bloßen Aufruf
+    r = c.get("/datenschutz")
+    assert "Erika Musterfrau" in r.text and "Musterweg 1" in r.text and "CUSTODY_OPERATOR_EMAIL" in r.text
+    assert "set-cookie" not in r.headers
+    assert "Privacy policy" in c.get("/privacy").text and "Impressum" in c.get("/impressum").text
+    assert "/robots.txt" and "Disallow: /dl/" in c.get("/robots.txt").text
+    monkeypatch.setattr(config, "LEGAL_PAGES", False)
+    assert c.get("/impressum").status_code == 404
+    ratelimit.reset()

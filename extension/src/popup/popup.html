@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+  <img src="../../icons/icon.svg" width="22" height="22" alt="">
+  <b>Custody</b>
+  <span class="tag" data-i18n="local"></span>
+</header>
+
+<section id="perm" hidden>
+  <p data-i18n="perm_text"></p>
+  <button id="grant" class="primary" data-i18n="perm_button"></button>
+</section>
+
+<form id="form">
+  <textarea id="urls" rows="3" spellcheck="false"></textarea>
+  <div class="row">
+    <span class="hint" data-i18n="hint"></span>
+    <button type="submit" class="primary" data-i18n="capture"></button>
+  </div>
+  <p id="msg" class="msg" hidden></p>
+</form>
+
+<h2 data-i18n="session"></h2>
+<ul id="list"></ul>
+<p id="empty" class="empty" data-i18n="empty"></p>
+
+<footer>
+  <span data-i18n="footer"></span>
+  <a href="https://gitlab.com/powertothepeople/custody" target="_blank" rel="noopener noreferrer" data-i18n="source"></a>
+</footer>
+<script type="module" src="popup.js"></script>
+</body>
+</html>

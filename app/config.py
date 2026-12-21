@@ -42,3 +42,21 @@ DEFAULT_LANG = os.getenv("CUSTODY_LANG", "de")
 EPHEMERAL = os.getenv("CUSTODY_EPHEMERAL", "0") == "1"
 EPHEMERAL_TTL = int(os.getenv("CUSTODY_EPHEMERAL_TTL", "600"))
 TMP_DIR = Path(os.getenv("CUSTODY_TMP", "")).resolve() if os.getenv("CUSTODY_TMP") else None
+
+# Missbrauchsschutz (vor allem für den öffentlichen Betrieb):
+# höchstens RATE_LIMIT gesicherte Posts pro Client und RATE_WINDOW Sekunden (0 = aus),
+# höchstens MAX_BATCH Links pro Auftrag (0 = unbegrenzt).
+RATE_LIMIT = int(os.getenv("CUSTODY_RATE_LIMIT", "0"))
+RATE_WINDOW = int(os.getenv("CUSTODY_RATE_WINDOW", "3600"))
+MAX_BATCH = int(os.getenv("CUSTODY_MAX_BATCH", "0"))
+
+# Betreiberangaben für Impressum und Datenschutzerklärung (öffentlicher Betrieb).
+# Zeilenumbrüche in der Adresse als "|" angeben, z. B. "Musterstraße 1|30159 Hannover".
+OPERATOR_NAME = os.getenv("CUSTODY_OPERATOR_NAME", "")
+OPERATOR_ADDRESS = os.getenv("CUSTODY_OPERATOR_ADDRESS", "")
+OPERATOR_EMAIL = os.getenv("CUSTODY_OPERATOR_EMAIL", "")
+HOSTING = os.getenv("CUSTODY_HOSTING", "Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen")
+SUPERVISORY_AUTHORITY = os.getenv(
+    "CUSTODY_SUPERVISORY_AUTHORITY",
+    "Die Landesbeauftragte für den Datenschutz Niedersachsen, Prinzenstraße 5, 30159 Hannover")
+LEGAL_PAGES = os.getenv("CUSTODY_LEGAL_PAGES", "1" if os.getenv("CUSTODY_EPHEMERAL") == "1" else "0") == "1"

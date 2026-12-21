@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block main %}
+<div class="errorbox">
+  <div class="code mono">{{ code }}</div>
+  <p>{{ detail }}</p>
+  <a class="btn" href="/">← {{ t(lang,'new_capture') }}</a>
+</div>
+{% endblock %}

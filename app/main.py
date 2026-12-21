@@ -9,8 +9,9 @@ from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse, Redirec
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import config, ephemeral, jobs, storage
+from . import config, ephemeral, jobs, ratelimit, storage
 from .capture import parse_lines
 from .render import TEMPLATES, env
 
@@ -34,6 +35,9 @@ if config.EPHEMERAL:
 async def privacy_headers(request: Request, call_next):
     resp = await call_next(request)
     resp.headers.setdefault("Referrer-Policy", "no-referrer")
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    if request.url.path.startswith(("/jobs/", "/dl/")):
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
     if config.EPHEMERAL:
         resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -54,13 +58,34 @@ def lang_of(request: Request) -> str:
     return c if c in ("de", "en") else config.DEFAULT_LANG
 
 
-def page(request: Request, name: str, **ctx) -> HTMLResponse:
+def page(request: Request, name: str, default_lang: str | None = None, **ctx) -> HTMLResponse:
     lang = lang_of(request)
+    if default_lang and "lang" not in request.query_params and "lang" not in request.cookies:
+        lang = default_lang     # z. B. /privacy → Englisch, ohne ein Cookie zu setzen
     html = env.get_template(name).render(request=request, lang=lang, ephemeral=config.EPHEMERAL,
-                                         ttl_min=max(1, config.EPHEMERAL_TTL // 60), **ctx)
+                                         ttl_min=max(1, config.EPHEMERAL_TTL // 60),
+                                         legal=config.LEGAL_PAGES, **ctx)
     resp = HTMLResponse(html)
     if request.query_params.get("lang") in ("de", "en"):
         resp.set_cookie("lang", lang, max_age=60 * 60 * 24 * 365, samesite="lax")
+    return resp
+
+
+def operator() -> dict:
+    return {"name": config.OPERATOR_NAME.strip(), "email": config.OPERATOR_EMAIL.strip(),
+            "address": [l.strip() for l in config.OPERATOR_ADDRESS.split("|") if l.strip()]}
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException):
+    """API bekommt JSON, Browser eine lesbare Fehlerseite."""
+    if request.url.path.startswith("/api/") or "text/html" not in request.headers.get("accept", ""):
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code,
+                            headers=getattr(exc, "headers", None))
+    resp = page(request, "error.html", code=exc.status_code, detail=exc.detail)
+    resp.status_code = exc.status_code
+    for k, v in (getattr(exc, "headers", None) or {}).items():
+        resp.headers[k] = v
     return resp
 
 
@@ -90,11 +115,24 @@ def home(request: Request):
     return page(request, "index.html", recent=items[:8], total=len(items), active=jobs.active())
 
 
+def guard_capture(request: Request, n: int) -> None:
+    """Batch-Obergrenze und Rate-Limit prüfen (429/413 mit verständlicher Meldung)."""
+    if config.MAX_BATCH and n > config.MAX_BATCH:
+        raise HTTPException(413, f"Höchstens {config.MAX_BATCH} Links pro Auftrag "
+                                 f"(max. {config.MAX_BATCH} links per job).")
+    ok, wait = ratelimit.allow(ratelimit.client_key(request), n)
+    if not ok:
+        raise HTTPException(429, f"Zu viele Captures – bitte in {max(1, wait // 60)} min erneut versuchen "
+                                 f"(too many captures, retry in {max(1, wait // 60)} min).",
+                            headers={"Retry-After": str(wait)})
+
+
 @app.post("/capture")
-def capture_submit(urls: str = Form(...)):
+def capture_submit(request: Request, urls: str = Form(...)):
     entries, errors = parse_lines(urls)
     if not entries:
         raise HTTPException(400, "Keine gültigen Links/IDs. " + " · ".join(errors[:5]))
+    guard_capture(request, len(entries))
     job = jobs.submit(entries, errors)
     return RedirectResponse(f"/jobs/{job.id}", status_code=303)
 
@@ -209,10 +247,11 @@ class CaptureRequest(BaseModel):
 
 
 @app.post("/api/captures", dependencies=[Depends(api_auth)])
-def api_capture(body: CaptureRequest):
+def api_capture(request: Request, body: CaptureRequest):
     entries, errors = parse_lines("\n".join(body.urls))
     if not entries:
         raise HTTPException(400, {"errors": errors})
+    guard_capture(request, len(entries))
     return _job_json(jobs.submit(entries, errors))
 
 
@@ -254,6 +293,33 @@ def api_detail(folder: str):
 def api_verify(folder: str):
     need_folder(folder)
     return storage.verify(folder)
+
+
+@app.get("/datenschutz", response_class=HTMLResponse)
+@app.get("/privacy", response_class=HTMLResponse)
+def privacy(request: Request):
+    if not config.LEGAL_PAGES:
+        raise HTTPException(404)
+    return page(request, "legal_privacy.html", default_lang="en" if request.url.path == "/privacy" else "de",
+                op=operator(), hosting=config.HOSTING,
+                authority=config.SUPERVISORY_AUTHORITY, rate_limit=config.RATE_LIMIT,
+                rate_window_min=max(1, config.RATE_WINDOW // 60))
+
+
+@app.get("/impressum", response_class=HTMLResponse)
+@app.get("/imprint", response_class=HTMLResponse)
+def imprint(request: Request):
+    if not config.LEGAL_PAGES:
+        raise HTTPException(404)
+    return page(request, "legal_imprint.html", default_lang="en" if request.url.path == "/imprint" else "de",
+                op=operator())
+
+
+@app.get("/robots.txt", response_class=Response)
+def robots():
+    # Auftrags- und Download-Seiten sind privat und kurzlebig – nicht indexieren
+    return Response("User-agent: *\nDisallow: /jobs/\nDisallow: /dl/\nDisallow: /api/\n"
+                    "Disallow: /capture\n", media_type="text/plain")
 
 
 @app.get("/healthz")

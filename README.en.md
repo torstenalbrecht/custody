@@ -61,6 +61,10 @@ data/captures/20261211T071618Z_handle_1900000000000000099/
 
 Captures are written to `.tmp_…` first and then renamed atomically, so a half-finished capture never shows up in the index.
 
+## Firefox browser extension
+
+If you don't want to run a server, use the Firefox extension in [`extension/`](extension/README.en.md). It adds a "Capture" button to every post on x.com, plus a context menu and a popup for several links. The evidence package is built entirely in the browser and saved as a ZIP in your downloads folder. There is no server and no data is sent to third parties. The package format is identical to the server version's, so packages from the extension also pass its integrity check.
+
 ## Ephemeral mode (public service without storage)
 
 With `CUSTODY_EPHEMERAL=1`, Custody stores nothing permanently. This is the mode for a publicly reachable service.
@@ -76,9 +80,11 @@ docker compose -f compose.ephemeral.yaml up -d --build
 - **HTTP headers:** every response carries `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 - **`compose.ephemeral.yaml`:** the container filesystem is read-only and writes go only to an in-RAM tmpfs (1 GB), so a restart is guaranteed to wipe everything. Videos are capped at 100 MB per file to keep RAM use in check. *This file has been syntax-checked but not yet tested as a running container.*
 
+**Running it publicly:** a step-by-step guide for the server, Cloudflare Tunnel and Cloudflare settings is in [`deploy/README.md`](deploy/README.md) (German). It covers the legal notice and privacy policy as pages of the app, rate limit, batch cap and a smoke test (`deploy/smoketest.py`). A template for the balancing of interests (German) is in [`docs/interessenabwaegung.md`](docs/interessenabwaegung.md).
+
 **What ephemeral mode does not cover** (the operator's job):
 - **Reverse proxy / Cloudflare:** their logs still contain the paths. These are harmless, though: `/dl/<token>` and `/jobs/<id>` are random values, and the post links are sent by POST in the request body, not in the URL. With Cloudflare, also consider the users' IP addresses (processor agreement, transfer to the US).
-- A privacy policy and a legal notice (Impressum) for the service.
+- Fill in the operator details for the legal notice and privacy policy (`deploy/custody.env`) and review the texts.
 - A short, documented balancing of interests (Art. 6(1)(f) GDPR).
 
 ## API
@@ -114,6 +120,10 @@ A monitoring pipeline can use this to have suspicious posts captured automatical
 | `CUSTODY_EPHEMERAL` | `0` | `1` = ephemeral mode, see above |
 | `CUSTODY_EPHEMERAL_TTL` | `600` | seconds until undownloaded packages are deleted |
 | `CUSTODY_TMP` | system temp | working directory in ephemeral mode (ideally tmpfs) |
+| `CUSTODY_RATE_LIMIT` / `_WINDOW` | `0` / `3600` | at most N posts per client and window (0 = off); IP only as an HMAC in memory |
+| `CUSTODY_MAX_BATCH` | `0` | at most N links per job (0 = unlimited) |
+| `CUSTODY_LEGAL_PAGES` | `1` in ephemeral mode | legal notice and privacy policy (`/impressum`, `/datenschutz`, `/imprint`, `/privacy`) |
+| `CUSTODY_OPERATOR_NAME` / `_ADDRESS` / `_EMAIL` | – | operator details for the legal pages; separate address lines with `\|` |
 
 ## Design
 

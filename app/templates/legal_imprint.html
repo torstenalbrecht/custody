@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% macro need(v, var) %}{% if v %}{{ v }}{% else %}<span class="missing">[{{ var }}]</span>{% endif %}{% endmacro %}
+{% block title %}{{ 'Impressum' if lang == 'de' else 'Legal notice' }}{% endblock %}
+{% block main %}
+<article class="legal">
+{% if lang == 'de' %}
+  <h1>Impressum</h1>
+  <h2>Angaben gemäß § 5 DDG</h2>
+  <p>{{ need(op.name, 'CUSTODY_OPERATOR_NAME') }}<br>
+     {% if op.address %}{% for line in op.address %}{{ line }}<br>{% endfor %}{% else %}<span class="missing">[CUSTODY_OPERATOR_ADDRESS]</span>{% endif %}</p>
+  <h2>Kontakt</h2>
+  <p>E-Mail: {% if op.email %}<a href="mailto:{{ op.email }}">{{ op.email }}</a>{% else %}<span class="missing">[CUSTODY_OPERATOR_EMAIL]</span>{% endif %}</p>
+  <h2>Hinweis</h2>
+  <p>{{ TOOL }} ist ein nicht-kommerzielles Werkzeug zur Beweissicherung öffentlicher Posts. Der Quellcode ist
+     frei verfügbar (GNU AGPL v3). Gesicherte Inhalte sind Inhalte Dritter; für sie sind ihre Urheber:innen
+     verantwortlich. Dieser Dienst speichert keine gesicherten Inhalte (siehe <a href="/datenschutz">Datenschutz</a>).</p>
+{% else %}
+  <h1>Legal notice</h1>
+  <h2>Information pursuant to § 5 DDG (German Digital Services Act)</h2>
+  <p>{{ need(op.name, 'CUSTODY_OPERATOR_NAME') }}<br>
+     {% if op.address %}{% for line in op.address %}{{ line }}<br>{% endfor %}{% else %}<span class="missing">[CUSTODY_OPERATOR_ADDRESS]</span>{% endif %}</p>
+  <h2>Contact</h2>
+  <p>E-mail: {% if op.email %}<a href="mailto:{{ op.email }}">{{ op.email }}</a>{% else %}<span class="missing">[CUSTODY_OPERATOR_EMAIL]</span>{% endif %}</p>
+  <h2>Note</h2>
+  <p>{{ TOOL }} is a non-commercial tool for preserving evidence of public posts. Its source code is freely
+     available (GNU AGPL v3). Captured content is third-party content; its authors are responsible for it.
+     This service does not store any captured content (see <a href="/privacy">privacy policy</a>).</p>
+{% endif %}
+</article>
+{% endblock %}
