@@ -61,6 +61,10 @@ data/captures/20261211T071618Z_handle_1900000000000000099/
 
 Geschrieben wird zuerst in `.tmp_…` und danach atomar umbenannt, sodass halbe Captures nie im Index landen.
 
+## Desktop-App
+
+Für alle, die Custody mit Bestand, Suche und Tags auf dem eigenen Rechner nutzen wollen, ohne Docker oder Terminal: Doppelklick, und Custody öffnet sich im Browser. Es gibt Pakete für Windows, macOS und Linux, gebaut mit PyInstaller über `scripts/build_desktop.py` bzw. die GitLab-CI. Installation, Warnungen bei unsignierten Apps und Bauen: [`docs/DESKTOP.md`](docs/DESKTOP.md).
+
 ## Browser-Erweiterung für Firefox
 
 Wer keinen Server betreiben will, nutzt die Firefox-Erweiterung in [`extension/`](extension/README.md). Damit hat jeder Post auf x.com einen Knopf „Sichern“, dazu gibt es ein Kontextmenü und ein Popup für mehrere Links. Das Evidence-Paket entsteht komplett im Browser und landet als ZIP im Download-Ordner. Es gibt keinen Server und keine Datenübertragung an Dritte. Das Paketformat ist identisch mit dem der Server-Version, Pakete aus der Erweiterung bestehen also auch deren Integritätsprüfung.
@@ -144,6 +148,10 @@ Custody ist für die **Beweissicherung** gedacht: Desinformation, Hetze, Drohung
 - **Endpunkte:** syndication, fxtwitter und vxtwitter sind inoffiziell und können sich ändern oder blockieren (z. B. 403 durch Cloudflare). Fällt eine Quelle aus, wird das im Record dokumentiert und der Capture läuft trotzdem durch. Ausgeloggt liefert `x_page` meist nur eine JS-Hülle; sie wird trotzdem als Beleg gespeichert.
 - **Beweiswert:** Das ist ein privater Capture und keine Bestätigung durch Dritte. Damit der Zeitpunkt belastbar wird, `manifest.sha256` extern festhalten, etwa per RFC-3161-Zeitstempel (z. B. `openssl ts` gegen freetsa.org), per Mail oder in einem Ticket.
 - **Rohdaten sicher ausliefern:** `sources/x_page.html` wird als `text/plain` ausgeliefert, und alle Capture-Dateien bekommen eine strikte CSP.
+
+## Releases
+
+Tests laufen bei jedem Push. Ein Tag `v1.2.3` baut Desktop-Apps für Windows, macOS und Linux sowie die Firefox-Erweiterung (signiert über addons.mozilla.org) und legt ein GitLab-Release mit Prüfsummen an. Siehe [`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## Lizenz
 

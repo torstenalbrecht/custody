@@ -32,7 +32,7 @@
       {% endif %}
       <div class="metrics">
         {% for k in ['likes','retweets','replies','quotes','views','bookmarks'] %}
-        <div><b>{{ r.post[k]|num }}</b><span>{{ k }}</span></div>
+        <div><b>{{ r.post[k]|num }}</b><span>{{ t(lang, 'm_' ~ k) }}</span></div>
         {% endfor %}
       </div>
     </div>
@@ -44,7 +44,7 @@
       <p class="okline">✓ {{ t(lang,'no_flags') }}</p>
     {% endif %}
     <table class="checks">
-      {% for c in r.checks %}<tr><td class="{{ 'ok' if c.ok else 'bad' }}">{{ '✓' if c.ok else '✗' }}</td><th>{{ c.check }}</th><td>{{ c.detail }}</td></tr>{% endfor %}
+      {% for c in r.checks %}<tr><td class="{{ 'ok' if c.ok else 'bad' }}">{{ '✓' if c.ok else '✗' }}</td><th>{{ t(lang, 'c_' ~ c.check) }}</th><td>{{ c.detail }}</td></tr>{% endfor %}
     </table>
 
     <h2>{{ t(lang,'sources') }}</h2>

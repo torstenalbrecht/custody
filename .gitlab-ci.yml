@@ -1,0 +1,230 @@
+# Custody – Pipeline
+#
+# Jeder Push:      Tests (Python, Erweiterung, web-ext lint)
+# Tag v1.2.3:      Versionsprüfung → Desktop-Apps (Linux, Windows; macOS per Klick) + Firefox-Erweiterung bauen
+#                  → Pakete mit .sha256 in die Package Registry → Erweiterung signieren
+#                  → Job „release“ per Klick: GitLab-Release mit allen Download-Links
+# Manuell (Web):   Builds lassen sich über „Pipeline ausführen“ jederzeit anstoßen
+#
+# CI/CD-Variablen (Einstellungen → CI/CD → Variablen, „Maskiert“ und „Geschützt“):
+#   WEB_EXT_API_KEY, WEB_EXT_API_SECRET   AMO-Zugangsdaten (Developer Hub → API-Schlüssel); ohne sie wird nicht signiert
+#   AMO_CHANNEL        unlisted (Standard: signierte .xpi zum Selbstverteilen) oder listed (Einreichung bei addons.mozilla.org)
+#   MACOS_RUNNER_TAG   Runner für den macOS-Build; Standard: custody-macos (eigener Runner, z. B. das MacBook).
+#                      Mit GitLab Premium/Ultimate oder „GitLab for Open Source“: saas-macos-medium-m1
+
+stages: [test, build, publish]
+
+variables:
+  PKG_URL: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/custody"
+  AMO_CHANNEL: "unlisted"
+  MACOS_RUNNER_TAG: "custody-macos"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+# ---------------------------------------------------------------- Regeln
+
+.on_release: &on_release
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+# Lädt alle Dateien aus dist-upload/ als generisches Paket hoch (nur bei Tags)
+.upload_linux: &upload_linux |
+  if [ -n "$CI_COMMIT_TAG" ]; then
+    VERSION="${CI_COMMIT_TAG#v}"
+    for f in dist-upload/*; do
+      sha256sum "$f" | sed "s#dist-upload/##" > "$f.sha256"
+      for g in "$f" "$f.sha256"; do
+        curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+             --upload-file "$g" "$PKG_URL/$VERSION/$(basename "$g")"
+        echo "hochgeladen: $(basename "$g")"
+      done
+    done
+  fi
+
+# ---------------------------------------------------------------- Tests
+
+test:python:
+  stage: test
+  image: python:3.12
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 > /dev/null
+    - pip install -q -r requirements-dev.txt
+  script:
+    - pytest -q
+
+test:extension:
+  stage: test
+  image: node:22
+  script:
+    - cd extension
+    - node --test test/*.test.js
+    - npx --yes web-ext@8 lint
+
+version:check:
+  stage: test
+  image: python:3.12-slim
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - python scripts/version.py check "$CI_COMMIT_TAG"
+
+# ---------------------------------------------------------------- Build
+
+extension:build:
+  stage: build
+  image: node:22
+  <<: *on_release
+  script:
+    - cd extension && npx --yes web-ext@8 build && cd ..
+    - mkdir -p dist-upload && cp extension/dist/custody-*.zip dist-upload/
+    - *upload_linux
+  artifacts:
+    name: custody-firefox
+    paths: [dist-upload/]
+    expire_in: 90 days
+
+desktop:linux:
+  stage: build
+  image: python:3.12          # Vollversion: enthält Tcl/Tk für das Statusfenster
+  <<: *on_release
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq binutils > /dev/null
+    - pip install -q -r requirements-desktop.txt
+  script:
+    - python scripts/build_desktop.py
+    - mkdir -p dist-upload && cp dist/Custody-*-linux-*.tar.gz dist-upload/
+    - *upload_linux
+  artifacts:
+    name: custody-desktop-linux
+    paths: [dist-upload/]
+    expire_in: 90 days
+
+desktop:windows:
+  stage: build
+  tags: [saas-windows-medium-amd64]   # GitLab-gehosteter Windows-Runner (Beta, auch im Free-Tarif)
+  <<: *on_release
+  before_script:
+    - choco install python312 -y --no-progress
+    - $env:Path = "C:\Python312;C:\Python312\Scripts;" + $env:Path
+    - python -m pip install -q -r requirements-desktop.txt
+  script:
+    - python scripts/build_desktop.py
+    - New-Item -ItemType Directory -Force dist-upload | Out-Null
+    - Copy-Item dist\Custody-*-windows-*.zip dist-upload\
+    - |
+      if ($env:CI_COMMIT_TAG) {
+        $version = $env:CI_COMMIT_TAG.TrimStart("v")
+        Get-ChildItem dist-upload -File | ForEach-Object {
+          $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+          Set-Content -NoNewline -Path "$($_.FullName).sha256" -Value "$hash  $($_.Name)`n"
+        }
+        Get-ChildItem dist-upload -File | ForEach-Object {
+          Invoke-RestMethod -Method Put -Headers @{ "JOB-TOKEN" = $env:CI_JOB_TOKEN } `
+            -InFile $_.FullName -Uri "$env:PKG_URL/$version/$($_.Name)"
+          Write-Output "hochgeladen: $($_.Name)"
+        }
+      }
+  artifacts:
+    name: custody-desktop-windows
+    paths: [dist-upload/]
+    expire_in: 90 days
+
+desktop:macos:
+  stage: build
+  tags: [$MACOS_RUNNER_TAG]
+  image: macos-15-xcode-16            # nur für GitLab-gehostete macOS-Runner; eigene Runner ignorieren das
+  rules:
+    # macOS braucht einen passenden Runner – deshalb nur auf Knopfdruck, damit Tags ohne Mac nicht hängen bleiben
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/ || $CI_PIPELINE_SOURCE == "web"
+      when: manual
+      allow_failure: true
+  before_script:
+    - python3 -m venv .venv && . .venv/bin/activate
+    - pip install -q -r requirements-desktop.txt
+  script:
+    - . .venv/bin/activate && python scripts/build_desktop.py
+    - mkdir -p dist-upload && cp dist/Custody-*-macos-*.zip dist-upload/
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        VERSION="${CI_COMMIT_TAG#v}"
+        for f in dist-upload/*; do
+          shasum -a 256 "$f" | sed "s#dist-upload/##" > "$f.sha256"
+          for g in "$f" "$f.sha256"; do
+            curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+                 --upload-file "$g" "$PKG_URL/$VERSION/$(basename "$g")"
+          done
+        done
+      fi
+  artifacts:
+    name: custody-desktop-macos
+    paths: [dist-upload/]
+    expire_in: 90 days
+
+# ---------------------------------------------------------------- Veröffentlichen
+
+extension:sign:
+  stage: publish
+  image: node:22
+  needs: [extension:build]
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/ && $WEB_EXT_API_KEY && $WEB_EXT_API_SECRET
+  script:
+    - cd extension
+    - |
+      if [ "$AMO_CHANNEL" = "listed" ]; then
+        # Einreichung bei addons.mozilla.org; Mozilla prüft, die Pipeline wartet nicht darauf
+        npx --yes web-ext@8 sign --channel listed --approval-timeout 0
+        echo "Bei AMO eingereicht. Status: https://addons.mozilla.org/developers/addons"
+      else
+        # Selbstverteilung: Mozilla signiert automatisch, Ergebnis ist eine installierbare .xpi
+        npx --yes web-ext@8 sign --channel unlisted --artifacts-dir ../signed --timeout 900000
+        cd ..
+        VERSION="${CI_COMMIT_TAG#v}"
+        for f in signed/*.xpi; do
+          target="custody-firefox-$VERSION.xpi"
+          echo "$(sha256sum "$f" | cut -d' ' -f1)  $target" > "$target.sha256"
+          curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$f" "$PKG_URL/$VERSION/$target"
+          curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$target.sha256" "$PKG_URL/$VERSION/$target.sha256"
+        done
+      fi
+  artifacts:
+    paths: [signed/]
+    expire_in: 90 days
+    when: on_success
+
+release:
+  stage: publish
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  rules:
+    # Bewusster letzter Schritt: erst alle Builds (ggf. auch macOS) prüfen, dann veröffentlichen
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+      when: manual
+  script:
+    - apk add --no-cache curl jq > /dev/null
+    - |
+      VERSION="${CI_COMMIT_TAG#v}"
+      # Alle hochgeladenen Dateien dieser Version als Release-Links eintragen
+      PKG_ID=$(curl -s --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages?package_type=generic&package_name=custody&package_version=$VERSION" | jq -r '.[0].id')
+      ARGS=""
+      for f in $(curl -s --header "JOB-TOKEN: $CI_JOB_TOKEN" "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/$PKG_ID/package_files?per_page=100" \
+                 | jq -r '.[].file_name' | sort -u); do
+        case "$f" in
+          *.sha256) type=other ;;
+          *.xpi|*windows*|*macos*|*linux*) type=package ;;
+          *) type=other ;;
+        esac
+        ARGS="$ARGS --assets-link '{\"name\":\"$f\",\"url\":\"$PKG_URL/$VERSION/$f\",\"link_type\":\"$type\"}'"
+      done
+      cat > notes.md <<EOF
+      ## Custody $VERSION
+
+      **Desktop-App:** Windows (\`…-windows-x64.zip\`), macOS (\`…-macos-arm64.zip\`), Linux (\`…-linux-x64.tar.gz\`).
+      Beim ersten Start warnen Windows und macOS, weil die App nicht kommerziell signiert ist – siehe docs/DESKTOP.md.
+
+      **Firefox-Erweiterung:** \`custody-firefox-$VERSION.xpi\` (von Mozilla signiert, per Drag & Drop in Firefox installieren).
+      \`custody-*.zip\` ist das unsignierte Paket für addons.mozilla.org.
+
+      Zu jeder Datei gibt es eine \`.sha256\` zum Prüfen des Downloads.
+      EOF
+      eval release-cli create --name "\"Custody $VERSION\"" --tag-name "$CI_COMMIT_TAG" --description notes.md $ARGS

@@ -61,6 +61,10 @@ data/captures/20261211T071618Z_handle_1900000000000000099/
 
 Captures are written to `.tmp_…` first and then renamed atomically, so a half-finished capture never shows up in the index.
 
+## Desktop app
+
+For anyone who wants Custody with an archive, search and tags on their own computer, without Docker or a terminal: double-click and Custody opens in the browser. Packages for Windows, macOS and Linux are built with PyInstaller via `scripts/build_desktop.py` or GitLab CI. Installation, warnings for unsigned apps and building: [`docs/DESKTOP.en.md`](docs/DESKTOP.en.md).
+
 ## Firefox browser extension
 
 If you don't want to run a server, use the Firefox extension in [`extension/`](extension/README.en.md). It adds a "Capture" button to every post on x.com, plus a context menu and a popup for several links. The evidence package is built entirely in the browser and saved as a ZIP in your downloads folder. There is no server and no data is sent to third parties. The package format is identical to the server version's, so packages from the extension also pass its integrity check.
@@ -144,6 +148,10 @@ Custody is meant for **preserving evidence**: capturing disinformation, hate spe
 - **Endpoints:** syndication, fxtwitter and vxtwitter are unofficial and may change or block requests at any time (e.g. a 403 from Cloudflare). A failed source is documented in the record and the capture still completes. Logged out, `x_page` usually returns only a JavaScript shell; it is stored as evidence anyway.
 - **Evidential value:** this is a private capture, not a third-party attestation. To make the capture time hold up, record `manifest.sha256` somewhere external, for example with an RFC 3161 timestamp (`openssl ts` against freetsa.org), an e-mail to yourself or a ticket.
 - **Safe serving of raw data:** `sources/x_page.html` is served as `text/plain`, and every capture file is sent with a strict CSP.
+
+## Releases
+
+Tests run on every push. A `v1.2.3` tag builds the desktop apps for Windows, macOS and Linux plus the Firefox extension (signed via addons.mozilla.org) and creates a GitLab release with checksums. See [`docs/RELEASE.md`](docs/RELEASE.md) (German).
 
 ## License
 

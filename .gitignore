@@ -6,3 +6,6 @@ __pycache__/
 deploy/custody.env
 extension/node_modules/
 extension/dist/
+dist/
+build/
+packaging/

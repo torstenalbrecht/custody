@@ -38,6 +38,11 @@ STRINGS = {
         "input_errors": "Ignorierte Zeilen", "post_id": "Post-ID", "canonical_url": "Original-URL",
         "language": "Sprache", "quoted": "Zitierter Post", "reply_to": "Antwort an",
         "file": "Datei", "status": "Status",
+        "m_likes": "Likes", "m_retweets": "Reposts", "m_replies": "Antworten", "m_quotes": "Zitate",
+        "m_views": "Aufrufe", "m_bookmarks": "Lesezeichen",
+        "c_availability": "Verfügbarkeit", "c_text": "Text", "c_author": "Autor", "c_created_at": "Zeitpunkt",
+        "c_likes": "Likes", "c_replies": "Antworten", "c_retweets": "Reposts", "c_quotes": "Zitate",
+        "c_views": "Aufrufe", "c_media": "Medien",
         "eph_title": "Nichts wird dauerhaft gespeichert",
         "eph_head": "Ephemeral Mode – nichts wird gespeichert.",
         "eph_body": "Jeder Capture läuft in einem temporären Ordner. Das Evidence-Paket liegt danach {} Minuten "
@@ -85,6 +90,11 @@ STRINGS = {
         "input_errors": "Ignored lines", "post_id": "Post ID", "canonical_url": "Canonical URL",
         "language": "Language", "quoted": "Quoted post", "reply_to": "Reply to",
         "file": "File", "status": "Status",
+        "m_likes": "likes", "m_retweets": "reposts", "m_replies": "replies", "m_quotes": "quotes",
+        "m_views": "views", "m_bookmarks": "bookmarks",
+        "c_availability": "availability", "c_text": "text", "c_author": "author", "c_created_at": "timestamp",
+        "c_likes": "likes", "c_replies": "replies", "c_retweets": "reposts", "c_quotes": "quotes",
+        "c_views": "views", "c_media": "media",
         "eph_title": "Nothing is stored permanently",
         "eph_head": "Ephemeral mode – nothing is stored.",
         "eph_body": "Each capture runs in a temporary folder. The evidence package is then available for a "

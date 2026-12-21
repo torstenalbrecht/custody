@@ -250,3 +250,18 @@ def test_rate_limit_batch_and_legal(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "LEGAL_PAGES", False)
     assert c.get("/impressum").status_code == 404
     ratelimit.reset()
+
+
+def test_desktop_helpers(tmp_path, monkeypatch):
+    from app import desktop
+    monkeypatch.setenv("CUSTODY_LANG", "de")
+    assert desktop.system_lang() == "de"
+    monkeypatch.setenv("CUSTODY_LANG", "en-GB")
+    assert desktop.system_lang() == "en"
+    monkeypatch.setenv("CUSTODY_DATA", str(tmp_path / "daten"))
+    assert desktop.data_home() == tmp_path / "daten"
+    lock = tmp_path / "lock.json"
+    assert desktop.running_instance(lock) is None                       # keine Sperrdatei
+    lock.write_text('{"url": "http://127.0.0.1:9/"}')
+    assert desktop.running_instance(lock) is None                       # niemand antwortet
+    assert 1024 < desktop.free_port() < 65536
