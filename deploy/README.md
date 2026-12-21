@@ -1,4 +1,4 @@
-# Custody öffentlich betreiben: custody.torstenalbrecht.com
+# Custody öffentlich betreiben: crisisindata.org/custody
 
 Ausrollen im Ephemeral Mode auf einem Server mit Docker und `cloudflared` als Systemdienst. Cloudflare Tunnel ist dabei der einzige Zugang von außen. Der Container lauscht nur auf `127.0.0.1:8077`.
 
@@ -13,7 +13,7 @@ Ausrollen im Ephemeral Mode auf einem Server mit Docker und `cloudflared` als Sy
 
 ```bash
 sudo mkdir -p /opt/custody && sudo chown "$USER" /opt/custody
-git clone https://gitlab.com/powertothepeople/custody.git /opt/custody
+git clone https://gitlab.com/privacy-and-activism/custody.git /opt/custody
 cd /opt/custody
 
 cp deploy/custody.env.example deploy/custody.env
@@ -35,7 +35,7 @@ Ist Port 8077 auf dem Server schon belegt, änderst du in `compose.ephemeral.yam
 ```yaml
 ingress:
   # … bestehende Dienste …
-  - hostname: custody.torstenalbrecht.com
+  - hostname: crisisindata.org/custody
     service: http://127.0.0.1:8077
   - service: http_status:404
 ```
@@ -64,8 +64,8 @@ Die Datenschutzerklärung verspricht „keine externen Skripte, keine weiteren C
 ## 5. Abnahme von außen
 
 ```bash
-python3 deploy/smoketest.py https://custody.torstenalbrecht.com
-curl -sI https://custody.torstenalbrecht.com/ | grep -i -E 'cache-control|referrer-policy|set-cookie'
+python3 deploy/smoketest.py https://crisisindata.org/custody
+curl -sI https://crisisindata.org/custody/ | grep -i -E 'cache-control|referrer-policy|set-cookie'
 ```
 
 Erwartet: `cache-control: no-store` und `referrer-policy: no-referrer`, aber **kein** `set-cookie`.

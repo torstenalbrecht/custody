@@ -27,7 +27,7 @@ Gedacht für Recherche, Faktencheck, Meldungen nach dem Digital Services Act und
 **Support-Website:** https://crisisindata.org/custody/support (englisch: https://crisisindata.org/en/custody/support)
 **Support-E-Mail:** custody@torstenalbrecht.com
 **Datenschutzerklärung:** https://crisisindata.org/custody/privacy (englisch: https://crisisindata.org/en/custody/privacy). Im Developer Hub unter „Datenschutzerklärung“ als Link eintragen oder den Text dort einfügen.
-**Quellcode:** https://gitlab.com/powertothepeople/custody
+**Quellcode:** https://gitlab.com/privacy-and-activism/custody
 **Lizenz:** GNU Affero General Public License v3.0 or later
 
 Im Developer Hub stehen Homepage und Support-Website unter „Details bearbeiten“ → „Support-Informationen“. Für die englische Fassung des Eintrags lassen sich dort eigene Links je Sprache hinterlegen.
