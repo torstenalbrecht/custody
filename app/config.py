@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 TOOL_NAME = os.getenv("CUSTODY_NAME", "Custody")
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 DATA_DIR = Path(os.getenv("CUSTODY_DATA", "./data")).resolve()
 CAPTURES_DIR = DATA_DIR / "captures"

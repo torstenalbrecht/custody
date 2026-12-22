@@ -1,6 +1,6 @@
 {
   "name": "custody-firefox",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Custody – chain of custody for public X posts, as a Firefox extension",

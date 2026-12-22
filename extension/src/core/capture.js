@@ -6,7 +6,7 @@ import { FETCH_OPTS, SOURCES, fetchSource, sourceMeta, utcnow } from "./sources.
 import { zipParts } from "./zip.js";
 
 export const TOOL = "Custody for Firefox";
-export const VERSION = "1.0.0";
+export const VERSION = "1.0.1";
 export const MANIFEST_EXCLUDE = new Set(["manifest.json", "manifest.sha256", "SHA256SUMS"]);
 
 export async function sha256Hex(bytes) {
