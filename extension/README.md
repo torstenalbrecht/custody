@@ -1,62 +1,63 @@
-# Custody für Firefox
+# Custody for Firefox
 
-*[English version](README.en.md)*
+*[Deutsche Version](README.de.md)*
 
-Die Browser-Erweiterung von Custody ist für alle gedacht, die keinen Server betreiben wollen. Sie sichert öffentliche X-Posts direkt im eigenen Firefox als nachprüfbares Evidence-Paket. Es gibt keinen Server, kein Konto und keine Installation außer der Erweiterung selbst.
+The Custody browser extension is for anyone who does not want to run a server. It captures public X posts as a verifiable evidence package right in your own Firefox. There is no server, no account and nothing to install besides the extension itself.
 
-## Benutzung
+## Usage
 
-- **Knopf am Post:** Auf x.com hat jeder Post in der Aktionsleiste einen Knopf **„Sichern“**.
-- **Kontextmenü:** Rechtsklick auf einen Post-Link oder auf eine Post-Seite → **„Post mit Custody sichern“**.
-- **Symbolleiste:** Klick auf das Custody-Symbol. Das Feld ist mit dem aktuellen Post vorbelegt, und man kann mehrere Links einfügen, einen pro Zeile.
+- **Button on each post:** on x.com, every post gets a **"Capture"** button in its action bar.
+- **Context menu:** right-click a post link or a post page → **"Capture post with Custody"**.
+- **Toolbar:** click the Custody icon. The field is pre-filled with the current post, and you can paste several links, one per line.
 
-Jedes Paket landet als ZIP im Download-Ordner unter `Custody/`. Das Popup zeigt die Captures der laufenden Sitzung mit Status, Flags und Manifest-Hash.
+Each package is saved as a ZIP in your downloads folder under `Custody/`. The popup lists this session's captures with status, flags and the manifest hash.
 
-## Was im Paket steckt
+## What's in the package
 
-Das Paketformat ist dasselbe wie bei der Server-Version:
-- **Rohantworten** von Syndication, FxTwitter, vxTwitter und x.com, byte-genau gespeichert
-- **Medien:** Fotos in Originalgröße, Videos in höchster Bitrate
-- **Daten und Abgleich:** `capture.json` mit Quellenabgleich und Flags
-- **Lesbarer Record:** `record.html`, im Browser über „Drucken → Als PDF speichern“ auch als PDF ablegbar
-- **Hashes:** `manifest.json`, `manifest.sha256` und `SHA256SUMS`, prüfbar mit `sha256sum -c SHA256SUMS`
+The package format is the same as the server version's:
+- **Raw responses** from syndication, FxTwitter, vxTwitter and x.com, stored byte-for-byte
+- **Media:** photos at original size, videos at the highest bitrate
+- **Data and cross-check:** `capture.json` with the source cross-check and flags
+- **Readable record:** `record.html`, which can be kept as a PDF via "Print → Save as PDF"
+- **Hashes:** `manifest.json`, `manifest.sha256` and `SHA256SUMS`, verifiable with `sha256sum -c SHA256SUMS`
 
-Pakete aus der Erweiterung lassen sich auch in eine Custody-Server-Instanz legen. Ein entpacktes Paket in `data/captures/` erscheint im Index und besteht die Integritätsprüfung.
+Packages from the extension also work with a Custody server instance. An unpacked package in `data/captures/` shows up in the index and passes the integrity check.
 
-**Unterschiede zur Server-Version:** Es gibt kein OCR und kein fertiges PDF (stattdessen druckbarer Record). Medien sind auf 200 MB pro Datei begrenzt, und es gibt keinen Bestand und keine Suche. Wer das braucht, nutzt die Server-Version.
+**Differences from the server version:** there is no OCR and no ready-made PDF (a printable record instead). Media are capped at 200 MB per file, and there is no archive and no search. If you need those, use the server version.
 
-## Datenschutz
+## Privacy
 
-- **Sparsame Übertragung:** Die Erweiterung sendet keine Daten an die Entwickler. Beim Sichern geht nur der Link des Posts an die Quellen (X, fxtwitter, vxtwitter), ohne Cookies und ohne X-Anmeldung. Popup und Tooltip des Knopfs sagen das. Damit sind Mozillas Bedingungen für vom Nutzer ausgelöste Übertragungen erfüllt, und das Manifest erklärt `data_collection_permissions: none`. Datenschutzerklärung: https://crisisindata.org/custody/privacy
-- **Ohne Anmeldung:** Alle Abrufe laufen mit `credentials: "omit"`. Die eigene X-Anmeldung wird nie mitgeschickt, gesichert wird also die öffentliche Sicht.
-- **Keine Speicherung:** Die Erweiterung legt nichts dauerhaft ab. Die Liste im Popup existiert nur im Arbeitsspeicher, bis Firefox die Erweiterung schlafen legt oder neu startet.
-- **Knopf auf x.com:** Das Skript dort liest nur den Link des jeweiligen Posts.
-- **Berechtigungen:**
-  - Zugriff auf x.com, twitter.com, cdn.syndication.twimg.com, pbs.twimg.com, video.twimg.com, api.fxtwitter.com und api.vxtwitter.com
-  - `downloads` zum Speichern des ZIPs
-  - `menus` für das Kontextmenü
+- **Minimal transmission:** the extension sends no data to its developers. When you capture a post, only that post's link goes to the sources (X, fxtwitter, vxtwitter), without cookies or your X login. The popup and the button's tooltip say so, which meets Mozilla's conditions for user-initiated transmission; the manifest therefore declares `data_collection_permissions: none`. Privacy policy: https://crisisindata.org/en/custody/privacy
+- **Logged out:** all requests use `credentials: "omit"`. Your own X login is never sent, so captures show the public view.
+- **No storage:** the extension stores nothing permanently. The popup list lives only in memory until Firefox suspends or restarts the extension.
+- **Button on x.com:** the script there only reads the link of the post in question.
+- **Permissions:**
+  - access to x.com, twitter.com, cdn.syndication.twimg.com, pbs.twimg.com, video.twimg.com, api.fxtwitter.com and api.vxtwitter.com
+  - `downloads` to save the ZIP
+  - `menus` for the context menu
 
-Zieht man die Berechtigungen in `about:addons` zurück, zeigt das Popup einen Knopf, um sie erneut zu erteilen.
+If you revoke the permissions in `about:addons`, the popup shows a button to grant them again.
 
-## Entwickeln und testen
+## Develop and test
 
 ```bash
 cd extension
-npm test                 # Node-Tests: Kernlogik, ZIP, Hintergrund mit nachgebildeter Firefox-API
-npx web-ext lint         # Mozillas Prüfung (0 Fehler, 0 Warnungen)
-npx web-ext run          # startet einen frischen Firefox mit geladener Erweiterung
+npm test                 # Node tests: core logic, ZIP, background with a simulated Firefox API
+npx web-ext lint         # Mozilla's validator (0 errors, 0 warnings)
+npx web-ext run          # starts a fresh Firefox with the extension loaded
 npx web-ext build        # → dist/custody-1.0.0.zip
 ```
 
-Zum schnellen Ausprobieren ohne web-ext: `about:debugging` → *Dieser Firefox* → *Temporäres Add-on laden* → `extension/manifest.json` auswählen. Die Erweiterung bleibt dann bis zum Neustart von Firefox geladen.
+To try it quickly without web-ext: `about:debugging` → *This Firefox* → *Load Temporary Add-on* → select `extension/manifest.json`. The extension then stays loaded until Firefox restarts.
 
-Voraussetzung ist Firefox 140 oder neuer, auf Android 142.
+Requires Firefox 140 or later (142 on Android).
 
-## Veröffentlichen
+## Publishing
 
-Firefox installiert dauerhaft nur von Mozilla signierte Erweiterungen. Dafür gibt es zwei Wege, beide mit einem kostenlosen Konto auf addons.mozilla.org (AMO):
+Firefox only installs extensions permanently if Mozilla has signed them. There are two ways, both with a free account on addons.mozilla.org (AMO):
 
-1. **Gelistet auf AMO (empfohlen für normale Nutzer:innen):** Das Paket `dist/custody-1.0.0.zip` unter *Developer Hub → Submit a New Add-on → On this site* hochladen. Nach der Prüfung durch Mozilla ist Custody im Add-on-Store mit einem Klick installierbar und aktualisiert sich automatisch. Texte für den Eintrag stehen in [`../docs/AMO_LISTING.md`](../docs/AMO_LISTING.md).
-2. **Unlisted, also selbst verteilt:** `npx web-ext sign --channel=unlisted --api-key=… --api-secret=…` liefert eine signierte `.xpi`, die du z. B. als GitLab-Release anbietest. Die API-Schlüssel gibt es im Developer Hub unter *Manage API Keys*.
+1. **Listed on AMO (recommended for regular users):** upload `dist/custody-1.0.0.zip` under *Developer Hub → Submit a New Add-on → On this site*. After Mozilla's review, Custody can be installed from the add-on store in one click and updates automatically. Listing texts are in [`../docs/AMO_LISTING.md`](../docs/AMO_LISTING.md).
+2. **Unlisted, self-distributed:** `npx web-ext sign --channel=unlisted --api-key=… --api-secret=…` produces a signed `.xpi` that you can offer as a GitLab release, for example. The API keys are in the Developer Hub under *Manage API Keys*.
 
-Der Code ist weder gebündelt noch minifiziert. Mozilla braucht deshalb keinen separaten Quellcode-Upload.
+The code is neither bundled nor minified, so Mozilla does not need a separate source code upload.
+

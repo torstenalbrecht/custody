@@ -1,162 +1,163 @@
 # Custody
 
-*[English version](README.en.md)*
+*[Deutsche Version](README.de.md)*
 
-Selbst gehostete Beweissicherung für öffentliche X-/Twitter-Posts: Links einfügen (auch als Batch), Rohantworten mehrerer unabhängiger Quellen sichern, gegeneinander abgleichen, Medien herunterladen und alles in einem SHA-256-gehashten Evidence-Paket (ZIP + PDF + HTML-Record) ablegen. Funktional angelehnt an XWhisperer (`searchwhisperer.ai/xarchive`).
+**Self-hosted evidence capture for public X/Twitter posts.** Paste links (batch is fine), and Custody fetches every post from several independent public sources and keeps each raw response untouched. It then cross-checks the sources against each other, downloads the media, and seals everything into a SHA-256-hashed evidence package (ZIP + PDF + HTML record). The feature set follows XWhisperer (`searchwhisperer.ai/xarchive`).
 
-Der Name kommt von der **Chain of Custody**, der lückenlos dokumentierten Beweiskette, die ein Beweisstück belastbar macht.
+It needs no X login, no API key and no database: every capture is a plain folder.
 
-Es braucht keinen X-Login, keinen API-Key und keine Datenbank: Jeder Capture ist ein Ordner.
+*The name comes from the **chain of custody**: the documented, unbroken trail that makes a piece of evidence hold up.*
 
-## Schnellstart
+## Quick start
 
 ```bash
 docker compose up -d --build
 # → http://127.0.0.1:8077
 ```
 
-Ohne Docker:
+Without Docker:
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt          # für PDF: Pango; für OCR: tesseract + tesseract-ocr-deu
+pip install -r requirements-dev.txt          # PDF needs Pango; OCR needs tesseract (+ language packs)
 uvicorn app.main:app --reload --port 8077
-CUSTODY_DEMO=1 uvicorn app.main:app        # simulierte Quellen, ganz ohne Netz
+CUSTODY_DEMO=1 uvicorn app.main:app        # simulated sources, no network required
 pytest -q
 ```
 
-## Funktionen
+## Features
 
-| Bereich | Was passiert |
+| Area | What it does |
 |---|---|
-| **Neuer Capture** | Mehrere Links oder nackte IDs, eine pro Zeile (x.com, twitter.com, fxtwitter, vxtwitter, `i/web/status`). Doppelte Einträge werden entfernt, ungültige Zeilen gemeldet. Die Einträge laufen nacheinander in einem Hintergrund-Job mit Fortschrittsseite. |
-| **Quellen** | `syndication` (Embed-Endpunkt cdn.syndication.twimg.com), `fxtwitter`, `vxtwitter` und `x_page` (die HTML-Antwort von x.com). Jede Antwort wird byte-genau in `sources/` gespeichert, dazu URL, HTTP-Status, Zeitpunkt und relevante Header. |
-| **Abgleich / Flags** | `text_differs_between_sources` (URLs, führende @-Mentions und Leerraum werden ignoriert), `count_differs:<likes|replies|retweets|quotes|views>` (mit Toleranz), `author_differs`, `created_at_differs`, `media_count_differs`, `post_unavailable_everywhere`, `source_error:<quelle>` |
-| **Medien** | Fotos in Originalgröße (`?name=orig`), Videos und GIFs als MP4 mit der höchsten Bitrate, dazu das Vorschaubild. Ein Größenlimit ist konfigurierbar. |
-| **OCR** | Tesseract (deu+eng) auf Fotos und Video-Postern, damit sich Text in Bildern durchsuchen lässt. Er wird als abgeleitet gekennzeichnet. |
-| **Community Notes** | Werden aus syndication bzw. fxtwitter übernommen, wenn vorhanden. |
-| **Evidence-Paket** | `manifest.json` enthält den SHA-256 jeder Datei, `manifest.sha256` den Hash des Manifests. `SHA256SUMS` lässt sich mit `sha256sum -c` prüfen. Dazu kommen ein eigenständiger `record.html` und `capture.pdf` (WeasyPrint). |
-| **Integrität prüfen** | Rechnet alle Hashes neu und meldet fehlende, veränderte oder nicht gelistete Dateien. |
-| **Tags & Notiz** | z. B. „Matryoshka“. Sie liegen in `annotations.json` außerhalb des Manifests, ändern also keine Hashes, und sind nicht im ZIP. |
-| **Versionen** | „Erneut sichern“ legt einen neuen Capture an. Die Detailseite listet alle Captures desselben Posts (praktisch bei Edits und Löschungen). |
-| **Suche** | Drei Felder: Volltext (Text, Name, ID, Tags, Flags, Notiz, OCR – alle Wörter müssen vorkommen), `@handle` (Teiltreffer) und Datum als `JJJJ`, `JJJJ-MM` oder `JJJJ-MM-TT`, das Sicherungs- oder Postdatum trifft. Dazu Filter nach Status, Flags und Tag. Die Felder sind kombinierbar und auch über `/api/captures?q=…&handle=…&date=…` nutzbar. |
-| **Export** | `/export/json` und `/export/csv` mit denselben Feldern wie im Original (folder, capture_time_utc, tweet_id, screen_name, name, text, created_at_utc, available_sources, media_count, flags, status, tags, note, ocr_text, manifest_sha256, versions). |
-| **Sprache** | DE/EN über `?lang=`, wird als Cookie gespeichert. |
+| **New capture** | Accepts several links or bare post IDs, one per line: x.com, twitter.com, fxtwitter, vxtwitter and `i/web/status`. Duplicates are removed and invalid lines are reported. Entries run one after another as a background job with a progress page. |
+| **Sources** | Queries `syndication` (the embed endpoint cdn.syndication.twimg.com), `fxtwitter`, `vxtwitter` and `x_page` (the HTML x.com returns). Each response is stored byte-for-byte in `sources/` together with its URL, HTTP status, timestamp and relevant headers. |
+| **Cross-check / flags** | `text_differs_between_sources` (ignores URLs, leading @mentions and whitespace), `count_differs:<likes|replies|retweets|quotes|views>` (with tolerance), `author_differs`, `created_at_differs`, `media_count_differs`, `post_unavailable_everywhere`, `source_error:<source>` |
+| **Media** | Downloads photos at original size (`?name=orig`) and videos/GIFs as MP4 at the highest bitrate, plus their poster image. A per-file size limit is configurable. |
+| **OCR** | Runs Tesseract (deu+eng by default) on photos and video posters so that text in images becomes searchable. The result is marked as derived. |
+| **Community Notes** | Taken from syndication or fxtwitter when present. |
+| **Evidence package** | `manifest.json` holds the SHA-256 of every file and `manifest.sha256` holds the hash of the manifest. `SHA256SUMS` can be checked with `sha256sum -c`. The package also contains a standalone `record.html` and a `capture.pdf` rendered with WeasyPrint. |
+| **Verify integrity** | Recomputes every hash and reports missing, modified or unlisted files. |
+| **Tags & note** | Free-form tags such as "Matryoshka" plus a note. They are stored in `annotations.json`, outside the manifest, so they never change a hash, and they are left out of the ZIP. |
+| **Versions** | "Capture again" creates a new capture. The detail page lists every capture of the same post, which helps with edits and deletions. |
+| **Search** | Three fields: full text (text, name, ID, tags, flags, note and OCR; every word must match), `@handle` (partial match) and date as `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, which matches the capture or the post date. Filters for status, flags and tag sit next to the button. All fields combine and are also available through `/api/captures?q=…&handle=…&date=…`. |
+| **Export** | `/export/json` and `/export/csv` with the same fields as the original: folder, capture_time_utc, tweet_id, screen_name, name, text, created_at_utc, available_sources, media_count, flags, status, tags, note, ocr_text, manifest_sha256, versions. |
+| **Languages** | German and English through `?lang=`, remembered in a cookie. |
 
-## Ordnerstruktur eines Captures
+## Capture folder layout
 
 ```
 data/captures/20261211T071618Z_handle_1900000000000000099/
-├── sources/syndication.json  fxtwitter.json  vxtwitter.json  x_page.html   ← Rohantworten
+├── sources/syndication.json  fxtwitter.json  vxtwitter.json  x_page.html   ← raw responses
 ├── media/photo_01.jpg  video_02.mp4  video_02_poster.jpg
 ├── ocr.txt               (optional)
-├── capture.json          normalisierter Datensatz + Abgleich + Quellen-Metadaten
-├── record.html           lesbarer Evidence-Record (offline, relative Medienpfade)
+├── capture.json          normalised record + cross-check + source metadata
+├── record.html           human-readable evidence record (offline, relative media paths)
 ├── capture.pdf
-├── manifest.json         SHA-256 + Größe aller obigen Dateien
-├── manifest.sha256       Hash von manifest.json  ← diesen einen Wert extern festhalten
+├── manifest.json         SHA-256 + size of every file above
+├── manifest.sha256       hash of manifest.json  ← keep this one value somewhere external
 ├── SHA256SUMS
-└── annotations.json      Tags/Notiz (nicht Teil des Beweises)
+└── annotations.json      tags/note (not part of the evidence)
 ```
 
-Geschrieben wird zuerst in `.tmp_…` und danach atomar umbenannt, sodass halbe Captures nie im Index landen.
+Captures are written to `.tmp_…` first and then renamed atomically, so a half-finished capture never shows up in the index.
 
-## Desktop-App
+## Desktop app
 
-Für alle, die Custody mit Bestand, Suche und Tags auf dem eigenen Rechner nutzen wollen, ohne Docker oder Terminal: Doppelklick, und Custody öffnet sich im Browser. Es gibt Pakete für Windows, macOS und Linux, gebaut mit PyInstaller über `scripts/build_desktop.py` bzw. die GitLab-CI. Installation, Warnungen bei unsignierten Apps und Bauen: [`docs/DESKTOP.md`](docs/DESKTOP.md).
+For anyone who wants Custody with an archive, search and tags on their own computer, without Docker or a terminal: double-click and Custody opens in the browser. Packages for Windows, macOS and Linux are built with PyInstaller via `scripts/build_desktop.py` or GitLab CI. Installation, warnings for unsigned apps and building: [`docs/DESKTOP.en.md`](docs/DESKTOP.en.md).
 
-## Browser-Erweiterung für Firefox
+## Firefox browser extension
 
-Wer keinen Server betreiben will, nutzt die Firefox-Erweiterung in [`extension/`](extension/README.md). Damit hat jeder Post auf x.com einen Knopf „Sichern“, dazu gibt es ein Kontextmenü und ein Popup für mehrere Links. Das Evidence-Paket entsteht komplett im Browser und landet als ZIP im Download-Ordner. Es gibt keinen Server, beim Sichern geht nur der Link des Posts an die Quellen X, fxtwitter und vxtwitter. Das Paketformat ist identisch mit dem der Server-Version, Pakete aus der Erweiterung bestehen also auch deren Integritätsprüfung.
+If you don't want to run a server, use the Firefox extension in [`extension/`](extension/README.md). It adds a "Capture" button to every post on x.com, plus a context menu and a popup for several links. The evidence package is built entirely in the browser and saved as a ZIP in your downloads folder. There is no server; only the post's link goes to the sources X, fxtwitter and vxtwitter when you capture it. The package format is identical to the server version's, so packages from the extension also pass its integrity check.
 
-## Ephemeral Mode (öffentlicher Betrieb ohne Speicherung)
+## Ephemeral mode (public service without storage)
 
-Mit `CUSTODY_EPHEMERAL=1` speichert Custody nichts dauerhaft. Das ist der Modus für einen öffentlich erreichbaren Dienst.
+With `CUSTODY_EPHEMERAL=1`, Custody stores nothing permanently. This is the mode for a publicly reachable service.
 
 ```bash
 docker compose -f compose.ephemeral.yaml up -d --build
 ```
 
-- **Ablauf:** Jeder Capture läuft in einen temporären Ordner. Daraus wird sofort das Evidence-ZIP gebaut, der Ordner wird gelöscht. Das ZIP liegt `CUSTODY_EPHEMERAL_TTL` Sekunden (Standard: 10 Minuten) zum **einmaligen** Download bereit. Nach dem Abruf oder nach Ablauf der Frist wird es gelöscht, ein zweiter Abruf ergibt `410 Gone`.
-- **Abgeschaltet:** Capture-Liste, Detailseiten, Suche, Tags und Notizen, JSON/CSV-Export sowie `GET /api/captures*`. Diese Routen antworten mit 404. `POST /api/captures` und `GET /api/jobs/<id>` funktionieren weiter und liefern pro Eintrag eine einmalige `download_url`.
-- **Logs:** Das Zugriffslog von uvicorn und die Anfrage-Logs von httpx sind aus, denn beide enthalten URLs mit Handles und Post-IDs. Die eigenen Logzeilen nennen nur Status und Anzahl der Flags.
-- **Arbeitsspeicher:** Bis zum Download liegen nur das ZIP und eine kleine Zusammenfassung (Handle, Status, Flags, Hash) im Speicher. Abgeschlossene Aufträge samt eingegebener Links werden nach Ablauf der Frist vergessen. Beim Start wird das Temp-Verzeichnis geleert.
-- **HTTP-Header:** Alle Antworten tragen `Cache-Control: no-store` und `Referrer-Policy: no-referrer`.
-- **`compose.ephemeral.yaml`:** Das Container-Dateisystem ist schreibgeschützt, geschrieben wird nur in ein tmpfs im RAM (1 GB). Ein Neustart löscht damit garantiert alles. Videos sind auf 100 MB pro Datei begrenzt, damit der RAM reicht. *Diese Datei wurde syntaktisch geprüft, aber noch nicht als laufender Container getestet.*
+- **Flow:** each capture runs in a temporary folder. The evidence ZIP is built from it immediately and the folder is deleted. The ZIP stays available for a **single** download for `CUSTODY_EPHEMERAL_TTL` seconds (default: 10 minutes). It is deleted after the download or when the time is up, and a second request returns `410 Gone`.
+- **Disabled:** capture list, detail pages, search, tags and notes, JSON/CSV export and `GET /api/captures*`. These routes return 404. `POST /api/captures` and `GET /api/jobs/<id>` keep working and return a single-use `download_url` per item.
+- **Logs:** the uvicorn access log and httpx's request logs are switched off, because both contain URLs with handles and post IDs. Custody's own log lines only mention status and the number of flags.
+- **Memory:** until the download, only the ZIP and a small summary (handle, status, flags, hash) are kept. Finished jobs, including the links that were entered, are forgotten once the time is up. The temp directory is wiped at startup.
+- **HTTP headers:** every response carries `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+- **`compose.ephemeral.yaml`:** the container filesystem is read-only and writes go only to an in-RAM tmpfs (1 GB), so a restart is guaranteed to wipe everything. Videos are capped at 100 MB per file to keep RAM use in check. *This file has been syntax-checked but not yet tested as a running container.*
 
-**Öffentlich betreiben:** Eine Schritt-für-Schritt-Anleitung für Server, Cloudflare Tunnel und Cloudflare-Einstellungen steht in [`deploy/README.md`](deploy/README.md). Dazu gehören Impressum und Datenschutzerklärung als Seiten der App, Rate-Limit, Batch-Obergrenze und ein Smoke-Test (`deploy/smoketest.py`). Eine Vorlage für die Interessenabwägung liegt in [`docs/interessenabwaegung.md`](docs/interessenabwaegung.md).
+**Running it publicly:** a step-by-step guide for the server, Cloudflare Tunnel and Cloudflare settings is in [`deploy/README.md`](deploy/README.md) (German). It covers the legal notice and privacy policy as pages of the app, rate limit, batch cap and a smoke test (`deploy/smoketest.py`). A template for the balancing of interests (German) is in [`docs/interessenabwaegung.md`](docs/interessenabwaegung.md).
 
-**Was der Ephemeral Mode nicht abdeckt** (Aufgabe der Betreiber:innen):
-- **Reverse Proxy / Cloudflare:** Deren Logs enthalten weiterhin die Pfade. Die sind aber unkritisch: `/dl/<token>` und `/jobs/<id>` sind Zufallswerte, und die Post-Links gehen per POST im Request-Body raus, nicht in der URL. Bei Cloudflare ist zusätzlich die IP-Adresse der Nutzer:innen zu beachten (Auftragsverarbeitung, USA-Transfer).
-- Betreiberangaben für Impressum und Datenschutzerklärung (`deploy/custody.env`) eintragen und die Texte prüfen.
-- Eine kurze, dokumentierte Interessenabwägung (Art. 6 Abs. 1 lit. f DSGVO).
+**What ephemeral mode does not cover** (the operator's job):
+- **Reverse proxy / Cloudflare:** their logs still contain the paths. These are harmless, though: `/dl/<token>` and `/jobs/<id>` are random values, and the post links are sent by POST in the request body, not in the URL. With Cloudflare, also consider the users' IP addresses (processor agreement, transfer to the US).
+- Fill in the operator details for the legal notice and privacy policy (`deploy/custody.env`) and review the texts.
+- A short, documented balancing of interests (Art. 6(1)(f) GDPR).
 
 ## API
 
-Mit gesetztem `CUSTODY_API_TOKEN` muss jeder Aufruf `Authorization: Bearer <token>` mitschicken. Die interaktive Doku liegt unter `/api/docs`.
+When `CUSTODY_API_TOKEN` is set, every request must send `Authorization: Bearer <token>`. Interactive docs are at `/api/docs`.
 
 ```bash
 curl -X POST localhost:8077/api/captures -H 'content-type: application/json' \
      -d '{"urls":["https://x.com/user/status/123…"]}'            # → {id, items, finished}
 curl localhost:8077/api/jobs/<id>
-curl 'localhost:8077/api/captures?q=AfD&flagged=1'
-curl localhost:8077/api/captures/<folder>            # kompletter Datensatz inkl. Manifest
+curl 'localhost:8077/api/captures?q=election&handle=@user&date=2026-12&flagged=1'
+curl localhost:8077/api/captures/<folder>            # full record incl. manifest
 curl localhost:8077/api/captures/<folder>/verify
 ```
 
-Darüber lässt sich z. B. ein Monitor anbinden, der auffällige Posts automatisch sichern lässt.
+A monitoring pipeline can use this to have suspicious posts captured automatically.
 
-## Konfiguration (Umgebungsvariablen)
+## Configuration (environment variables)
 
-| Variable | Standard | |
+| Variable | Default | |
 |---|---|---|
-| `CUSTODY_DATA` | `./data` | Ablage |
-| `CUSTODY_SOURCES` | `syndication,fxtwitter,vxtwitter,x_page` | Reihenfolge = Priorität für Text und Medien |
-| `CUSTODY_MAX_MEDIA_MB` | `300` | pro Datei |
+| `CUSTODY_DATA` | `./data` | storage location |
+| `CUSTODY_SOURCES` | `syndication,fxtwitter,vxtwitter,x_page` | order = priority for text and media |
+| `CUSTODY_MAX_MEDIA_MB` | `300` | per file |
 | `CUSTODY_OCR` / `CUSTODY_OCR_LANGS` | `1` / `deu+eng` | |
 | `CUSTODY_PDF` | `1` | |
-| `CUSTODY_COUNT_TOL_ABS` / `_REL` | `5` / `0.02` | Toleranz beim Zahlenabgleich |
-| `CUSTODY_WORKERS` | `1` | parallele Captures |
-| `CUSTODY_API_TOKEN` | leer | |
-| `CUSTODY_LANG` | `de` | |
-| `CUSTODY_NAME` | `Custody` | Anzeigename |
-| `CUSTODY_DEMO` | – | `1` = simulierte Quellen |
-| `CUSTODY_EPHEMERAL` | `0` | `1` = Ephemeral Mode, siehe oben |
-| `CUSTODY_EPHEMERAL_TTL` | `600` | Sekunden bis zur Löschung nicht abgerufener Pakete |
-| `CUSTODY_TMP` | System-Temp | Arbeitsverzeichnis im Ephemeral Mode (am besten tmpfs) |
-| `CUSTODY_RATE_LIMIT` / `_WINDOW` | `0` / `3600` | höchstens N Posts pro Client und Zeitfenster (0 = aus); IP nur als HMAC im RAM |
-| `CUSTODY_MAX_BATCH` | `0` | höchstens N Links pro Auftrag (0 = unbegrenzt) |
-| `CUSTODY_LEGAL_PAGES` | `1` im Ephemeral Mode | Impressum und Datenschutzerklärung (`/impressum`, `/datenschutz`, `/imprint`, `/privacy`) |
-| `CUSTODY_OPERATOR_NAME` / `_ADDRESS` / `_EMAIL` | – | Betreiberangaben für die Rechtstexte; Adresszeilen mit `\|` trennen |
+| `CUSTODY_COUNT_TOL_ABS` / `_REL` | `5` / `0.02` | tolerance for count comparison |
+| `CUSTODY_WORKERS` | `1` | parallel captures |
+| `CUSTODY_API_TOKEN` | empty | |
+| `CUSTODY_LANG` | `de` | default UI language (`de`/`en`) |
+| `CUSTODY_NAME` | `Custody` | display name |
+| `CUSTODY_DEMO` | – | `1` = simulated sources |
+| `CUSTODY_EPHEMERAL` | `0` | `1` = ephemeral mode, see above |
+| `CUSTODY_EPHEMERAL_TTL` | `600` | seconds until undownloaded packages are deleted |
+| `CUSTODY_TMP` | system temp | working directory in ephemeral mode (ideally tmpfs) |
+| `CUSTODY_RATE_LIMIT` / `_WINDOW` | `0` / `3600` | at most N posts per client and window (0 = off); IP only as an HMAC in memory |
+| `CUSTODY_MAX_BATCH` | `0` | at most N links per job (0 = unlimited) |
+| `CUSTODY_LEGAL_PAGES` | `1` in ephemeral mode | legal notice and privacy policy (`/impressum`, `/datenschutz`, `/imprint`, `/privacy`) |
+| `CUSTODY_OPERATOR_NAME` / `_ADDRESS` / `_EMAIL` | – | operator details for the legal pages; separate address lines with `\|` |
 
 ## Design
 
-Die Farben kommen von [crisisindata.org](https://crisisindata.org): Papier `#EEF1F3`, Tinte `#1D2430`, Linien `#C9D0D7` und Akzent `#2F6F8F`. Für ok steht `#4E7F2F`, für Flags `#B3302A`, für Community Notes `#A8742A` und für Tags `#6658A6`. Die Schriften sind Archivo (Überschriften und UI) und Literata (Post-Texte). Sie liegen lokal in `app/static/fonts` (Fontsource, SIL OFL), es gibt also keinen externen Font-Abruf. Auch das PDF nutzt sie. Alle Farben stehen als Variablen oben in `app/static/style.css`. Das Icon (zwei verschränkte Kettenglieder, die in ein Prüfsiegel münden) liegt in `docs/icon.svg`, PNG-Versionen daneben.
+The colour palette is taken from [crisisindata.org](https://crisisindata.org): paper `#EEF1F3`, ink `#1D2430`, rules `#C9D0D7` and accent `#2F6F8F`. Status colours are ok `#4E7F2F`, flags `#B3302A`, community notes `#A8742A` and tags `#6658A6`. Headings and UI use Archivo, post text uses Literata. Both fonts are self-hosted in `app/static/fonts` (Fontsource, SIL OFL), so no external font requests are made, and the PDF uses them too. All colours are CSS variables at the top of `app/static/style.css`. The icon (two interlocked chain links ending in a verification seal) lives in `docs/icon.svg`, with PNG versions next to it.
 
-## Verantwortungsvolle Nutzung
+## Responsible use
 
-Custody ist für die **Beweissicherung** gedacht: Desinformation, Hetze, Drohungen und Aussagen von öffentlicher Relevanz festhalten, bevor sie bearbeitet oder gelöscht werden. Es ist kein Werkzeug, um einzelne Privatpersonen zu überwachen oder Profile über sie anzulegen.
+Custody is meant for **preserving evidence**: capturing disinformation, hate speech, threats and statements of public interest before they are edited or deleted. It is not a tool for monitoring or profiling individual private persons.
 
-- **Datenschutz:** Wer Custody betreibt, speichert personenbezogene Daten der Post-Autor:innen und ist dafür nach DSGVO verantwortlich. Dazu gehören ein klarer Zweck (z. B. Dokumentation für Recherche, Meldung oder Anzeige), eine Rechtsgrundlage, Zugriffsschutz und ein Löschkonzept.
-- **Plattformbedingungen:** Die genutzten Endpunkte sind inoffiziell. Ob ihre Nutzung mit den Bedingungen von X vereinbar ist, liegt in der Verantwortung der Betreiber:innen.
-- **Urheberrecht:** Gesicherte Medien bleiben Werke ihrer Urheber:innen. Für die Weitergabe von Evidence-Paketen gelten die üblichen Grenzen, etwa Zitatrecht und Berichterstattung.
-- **Kein Rechtsrat:** Diese Hinweise ersetzen keine rechtliche Beratung.
+- **Data protection:** whoever runs Custody stores personal data of the posts' authors and is responsible for it under the GDPR (or the law that applies to them). That means a clear purpose (e.g. documentation for research, reporting or a criminal complaint), a legal basis, access control and a deletion policy.
+- **Platform terms:** the endpoints used are unofficial. Whether using them is compatible with X's terms is the operator's responsibility.
+- **Copyright:** captured media remain the works of their authors. Sharing evidence packages is subject to the usual limits, such as quotation rights and news reporting.
+- **No legal advice:** these notes are not a substitute for legal advice.
 
-## Betrieb & Grenzen
+## Operations & limitations
 
-- **Zugriffsschutz:** Die Weboberfläche hat keine eigene Anmeldung. Deshalb nur an `127.0.0.1` binden und von außen über Cloudflare Tunnel mit Access, Keycloak oder oauth2-proxy freigeben.
-- **Endpunkte:** syndication, fxtwitter und vxtwitter sind inoffiziell und können sich ändern oder blockieren (z. B. 403 durch Cloudflare). Fällt eine Quelle aus, wird das im Record dokumentiert und der Capture läuft trotzdem durch. Ausgeloggt liefert `x_page` meist nur eine JS-Hülle; sie wird trotzdem als Beleg gespeichert.
-- **Beweiswert:** Das ist ein privater Capture und keine Bestätigung durch Dritte. Damit der Zeitpunkt belastbar wird, `manifest.sha256` extern festhalten, etwa per RFC-3161-Zeitstempel (z. B. `openssl ts` gegen freetsa.org), per Mail oder in einem Ticket.
-- **Rohdaten sicher ausliefern:** `sources/x_page.html` wird als `text/plain` ausgeliefert, und alle Capture-Dateien bekommen eine strikte CSP.
+- **Access control:** the web UI has no login of its own. Bind it to `127.0.0.1` and expose it only through Cloudflare Tunnel with Access, Keycloak or oauth2-proxy.
+- **Endpoints:** syndication, fxtwitter and vxtwitter are unofficial and may change or block requests at any time (e.g. a 403 from Cloudflare). A failed source is documented in the record and the capture still completes. Logged out, `x_page` usually returns only a JavaScript shell; it is stored as evidence anyway.
+- **Evidential value:** this is a private capture, not a third-party attestation. To make the capture time hold up, record `manifest.sha256` somewhere external, for example with an RFC 3161 timestamp (`openssl ts` against freetsa.org), an e-mail to yourself or a ticket.
+- **Safe serving of raw data:** `sources/x_page.html` is served as `text/plain`, and every capture file is sent with a strict CSP.
 
 ## Releases
 
-Tests laufen bei jedem Push. Ein Tag `v1.2.3` baut Desktop-Apps für Windows, macOS und Linux sowie die Firefox-Erweiterung (signiert über addons.mozilla.org) und legt ein GitLab-Release mit Prüfsummen an. Siehe [`docs/RELEASE.md`](docs/RELEASE.md).
+Tests run on every push. A `v1.2.3` tag builds the desktop apps for Windows, macOS and Linux plus the Firefox extension (signed via addons.mozilla.org) and creates a GitLab release with checksums. See [`docs/RELEASE.md`](docs/RELEASE.md) (German).
 
-## Lizenz
+## License
 
 Copyright © 2026 Torsten Albrecht
 
-Custody ist freie Software unter der **GNU Affero General Public License, Version 3 oder später** (siehe [`LICENSE`](LICENSE)). Wer eine veränderte Fassung als Dienst über ein Netzwerk anbietet, muss den Nutzer:innen den Quellcode dieser Fassung zugänglich machen.
+Custody is free software under the **GNU Affero General Public License, version 3 or later** (see [`LICENSE`](LICENSE)). Anyone who offers a modified version as a service over a network must make that version's source code available to its users.
 
-Die mitgelieferten Schriften Archivo und Literata stehen unter der SIL Open Font License 1.1 (`app/static/fonts/OFL-*.txt`).
+The bundled fonts Archivo and Literata are licensed under the SIL Open Font License 1.1 (`app/static/fonts/OFL-*.txt`).
+
